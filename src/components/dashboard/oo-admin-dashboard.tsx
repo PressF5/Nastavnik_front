@@ -70,6 +70,16 @@ type MentorCandidate = {
   comparableFieldCount: number;
 };
 
+type AvailableMentor = {
+  mentorId: number;
+  firstName: string;
+  lastName: string;
+  middleName: string | null;
+  educationalOrganizationName: string | null;
+};
+
+type AssignmentMode = "automatic" | "manual";
+
 type CreatedMentorship = {
   id: number;
   mentorId: number;
@@ -361,6 +371,8 @@ export function OoAdminDashboard() {
   const [menteeSearch, setMenteeSearch] = useState("");
   const [menteePage, setMenteePage] = useState(0);
   const [selectedMenteeId, setSelectedMenteeId] = useState("");
+  const [assignmentMode, setAssignmentMode] =
+    useState<AssignmentMode>("automatic");
 
   const [assignmentSearchInput, setAssignmentSearchInput] = useState("");
   const [assignmentSearch, setAssignmentSearch] = useState("");
@@ -446,6 +458,19 @@ export function OoAdminDashboard() {
       selectedMenteeId !== "",
   });
 
+  const manualMentorsQuery = useQuery({
+    queryKey: ["oo-admin", user?.id, "manual-mentors", selectedMenteeId],
+    queryFn: () =>
+      apiFetch<AvailableMentor[]>(
+        `/api/admin/mentees/${selectedMenteeId}/mentors/manual`,
+      ),
+    enabled:
+      user?.role === "OO_ADMIN" &&
+      section === "mentor-assignment" &&
+      selectedMenteeId !== "" &&
+      assignmentMode === "manual",
+  });
+
   const mentorshipAssignmentsQuery = useQuery({
     queryKey: [
       "oo-admin",
@@ -486,6 +511,9 @@ export function OoAdminDashboard() {
       }),
       queryClient.invalidateQueries({
         queryKey: ["oo-admin", user?.id, "available-mentees"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["oo-admin", user?.id, "manual-mentors"],
       }),
     ]);
   };
@@ -591,6 +619,7 @@ export function OoAdminDashboard() {
     availableMenteesQuery.isFetching ||
     mentorCandidatesQuery.isFetching ||
     mentorshipAssignmentsQuery.isFetching ||
+    manualMentorsQuery.isFetching ||
     acceptedMenteesQuery.isFetching;
 
   const hasError =
@@ -599,6 +628,7 @@ export function OoAdminDashboard() {
     availableMenteesQuery.isError ||
     mentorCandidatesQuery.isError ||
     mentorshipAssignmentsQuery.isError ||
+    manualMentorsQuery.isError ||
     acceptedMenteesQuery.isError;
 
   return (
@@ -1041,41 +1071,85 @@ export function OoAdminDashboard() {
 
             {selectedMenteeId && (
               <div className="mt-8 border-t border-slate-100 pt-6">
+                <div className="mb-6">
+                  <h3 className="font-semibold text-[#1D3557]">
+                    Способ подбора наставника
+                  </h3>
+
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setAssignmentMode("automatic")}
+                      className={`rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
+                        assignmentMode === "automatic"
+                          ? "border-[#457B9D] bg-[#E8F0F5] text-[#1D3557]"
+                          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      Автоматический подбор
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setAssignmentMode("manual")}
+                      className={`rounded-lg border px-4 py-2.5 text-sm font-medium transition ${
+                        assignmentMode === "manual"
+                          ? "border-[#457B9D] bg-[#E8F0F5] text-[#1D3557]"
+                          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      Ручной выбор
+                    </button>
+                  </div>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    {assignmentMode === "automatic"
+                      ? "Система подберёт наставников по совместимости анкет."
+                      : "Выберите любого доступного наставника вашего МСУ без учёта процента совместимости."}
+                  </p>
+                </div>
                 <h3 className="font-semibold text-[#1D3557]">
                   Подходящие наставники
                 </h3>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Показаны наставники вашего МСУ с совместимостью выше 50%.
-                </p>
+                {assignmentMode === "manual" && (
+                  <>
+                    <h3 className="font-semibold text-[#1D3557]">
+                      Доступные наставники
+                    </h3>
 
-                {mentorCandidatesQuery.isPending ? (
-                  <p className="py-10 text-sm text-slate-500">
-                    Подбираем наставников...
-                  </p>
-                ) : mentorCandidatesQuery.isError ? (
-                  <div
-                    role="alert"
-                    className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-                  >
-                    Не удалось выполнить подбор наставников.
-                  </div>
-                ) : mentorCandidatesQuery.data?.length === 0 ? (
-                  <p className="py-10 text-sm text-slate-500">
-                    Подходящих наставников не найдено. Проверьте заполнение
-                    анкет и правила совместимости.
-                  </p>
-                ) : (
-                  <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {mentorCandidatesQuery.data?.map((mentor) => (
-                      <article
-                        key={mentor.mentorId}
-                        className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                    <p className="mt-1 text-sm text-slate-500">
+                      Список наставников вашего МСУ, подтвердивших участие в
+                      текущем учебном году.
+                    </p>
+
+                    {manualMentorsQuery.isPending ? (
+                      <p className="py-10 text-sm text-slate-500">
+                        Загружаем наставников...
+                      </p>
+                    ) : manualMentorsQuery.isError ? (
+                      <div
+                        role="alert"
+                        className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
                       >
-                        <div className="flex-1">
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <h4 className="wrap-anywhere font-semibold text-[#1D3557]">
+                        Не удалось загрузить список наставников.
+                        <p className="mt-1">
+                          {errorMessage(manualMentorsQuery.error)}
+                        </p>
+                      </div>
+                    ) : manualMentorsQuery.data?.length === 0 ? (
+                      <p className="py-10 text-sm text-slate-500">
+                        Доступных наставников не найдено.
+                      </p>
+                    ) : (
+                      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {manualMentorsQuery.data?.map((mentor) => (
+                          <article
+                            key={mentor.mentorId}
+                            className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                          >
+                            <div className="flex-1">
+                              <h4 className="font-semibold text-[#1D3557]">
                                 {[
                                   mentor.lastName,
                                   mentor.firstName,
@@ -1088,62 +1162,152 @@ export function OoAdminDashboard() {
                               <p className="mt-1 text-sm text-slate-500">
                                 Наставник
                               </p>
+
+                              <div className="mt-5 border-t border-slate-100 pt-4">
+                                <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                                  Образовательная организация
+                                </p>
+
+                                <p className="mt-1 text-sm font-medium text-slate-700">
+                                  {mentor.educationalOrganizationName ??
+                                    "Не указана"}
+                                </p>
+                              </div>
                             </div>
 
-                            <div className="shrink-0 rounded-lg bg-emerald-50 px-3 py-2 text-right">
-                              <p className="text-xs text-emerald-700">
-                                Совместимость
-                              </p>
+                            <div className="mt-5 space-y-2 border-t border-slate-100 pt-4">
+                              <UserProfileDialog
+                                userId={mentor.mentorId}
+                                profileEndpoint={`/api/admin/mentees/${selectedMenteeId}/mentors/${mentor.mentorId}/profile`}
+                              />
 
-                              <p className="text-xl font-semibold text-emerald-800">
-                                {mentor.compatibilityPercentage.toLocaleString(
-                                  "ru-RU",
-                                  { maximumFractionDigits: 1 },
-                                )}
-                                %
-                              </p>
+                              <button
+                                type="button"
+                                disabled={createMentorshipMutation.isPending}
+                                onClick={() =>
+                                  createMentorshipMutation.mutate(
+                                    mentor.mentorId,
+                                  )
+                                }
+                                className={`${primaryButton} mt-5 w-full`}
+                              >
+                                {createMentorshipMutation.isPending
+                                  ? "Отправляем заявку..."
+                                  : "Отправить заявку"}
+                              </button>
                             </div>
-                          </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
 
-                          <div className="mt-5 border-t border-slate-100 pt-4">
-                            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                              Образовательная организация
-                            </p>
+                {assignmentMode === "automatic" && (
+                  <>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Показаны наставники вашего МСУ с совместимостью выше 50%.
+                    </p>
 
-                            <p className="mt-1 text-sm font-medium text-slate-700">
-                              {mentor.educationalOrganizationName ??
-                                "Не указана"}
-                            </p>
-
-                            <p className="mt-3 text-xs text-slate-500">
-                              Сопоставлено полей анкеты:{" "}
-                              {mentor.comparableFieldCount}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-5 space-y-2 border-t border-slate-100 pt-4">
-                          <UserProfileDialog
-                            userId={mentor.mentorId}
-                            profileEndpoint={`/api/admin/mentees/${selectedMenteeId}/mentors/${mentor.mentorId}/profile`}
-                          />
-
-                          <button
-                            type="button"
-                            disabled={createMentorshipMutation.isPending}
-                            onClick={() =>
-                              createMentorshipMutation.mutate(mentor.mentorId)
-                            }
-                            className={`${primaryButton} mt-5 w-full`}
+                    {mentorCandidatesQuery.isPending ? (
+                      <p className="py-10 text-sm text-slate-500">
+                        Подбираем наставников...
+                      </p>
+                    ) : mentorCandidatesQuery.isError ? (
+                      <div
+                        role="alert"
+                        className="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                      >
+                        Не удалось выполнить подбор наставников.
+                      </div>
+                    ) : mentorCandidatesQuery.data?.length === 0 ? (
+                      <p className="py-10 text-sm text-slate-500">
+                        Подходящих наставников не найдено. Проверьте заполнение
+                        анкет и правила совместимости.
+                      </p>
+                    ) : (
+                      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {mentorCandidatesQuery.data?.map((mentor) => (
+                          <article
+                            key={mentor.mentorId}
+                            className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
                           >
-                            {createMentorshipMutation.isPending
-                              ? "Отправляем заявку..."
-                              : "Отправить заявку"}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                            <div className="flex-1">
+                              <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="wrap-anywhere font-semibold text-[#1D3557]">
+                                    {[
+                                      mentor.lastName,
+                                      mentor.firstName,
+                                      mentor.middleName,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" ")}
+                                  </h4>
+
+                                  <p className="mt-1 text-sm text-slate-500">
+                                    Наставник
+                                  </p>
+                                </div>
+
+                                <div className="shrink-0 rounded-lg bg-emerald-50 px-3 py-2 text-right">
+                                  <p className="text-xs text-emerald-700">
+                                    Совместимость
+                                  </p>
+
+                                  <p className="text-xl font-semibold text-emerald-800">
+                                    {mentor.compatibilityPercentage.toLocaleString(
+                                      "ru-RU",
+                                      { maximumFractionDigits: 1 },
+                                    )}
+                                    %
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="mt-5 border-t border-slate-100 pt-4">
+                                <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                                  Образовательная организация
+                                </p>
+
+                                <p className="mt-1 text-sm font-medium text-slate-700">
+                                  {mentor.educationalOrganizationName ??
+                                    "Не указана"}
+                                </p>
+
+                                <p className="mt-3 text-xs text-slate-500">
+                                  Сопоставлено полей анкеты:{" "}
+                                  {mentor.comparableFieldCount}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="mt-5 space-y-2 border-t border-slate-100 pt-4">
+                              <UserProfileDialog
+                                userId={mentor.mentorId}
+                                profileEndpoint={`/api/admin/mentees/${selectedMenteeId}/mentors/${mentor.mentorId}/profile`}
+                              />
+
+                              <button
+                                type="button"
+                                disabled={createMentorshipMutation.isPending}
+                                onClick={() =>
+                                  createMentorshipMutation.mutate(
+                                    mentor.mentorId,
+                                  )
+                                }
+                                className={`${primaryButton} mt-5 w-full`}
+                              >
+                                {createMentorshipMutation.isPending
+                                  ? "Отправляем заявку..."
+                                  : "Отправить заявку"}
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
