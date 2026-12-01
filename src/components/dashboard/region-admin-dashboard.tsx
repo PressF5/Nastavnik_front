@@ -49,6 +49,7 @@ type AcademicYear = {
   published: boolean;
   startDate: string;
   endDate: string;
+  actualEndDate: string | null;
   status: "PLANNED" | "ACTIVE" | "COMPLETED";
   canEdit: boolean;
 };
@@ -136,6 +137,26 @@ function formatAcademicYearDate(value: string) {
   const [year, month, day] = value.split("-");
 
   return `${day}.${month}.${year}`;
+}
+
+function canCompleteAcademicYearEarly(year: AcademicYear): boolean {
+  const today = new Date();
+  const todayDate = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+
+  const startDate = new Date(`${year.startDate}T00:00:00`);
+  const endDate = new Date(`${year.endDate}T00:00:00`);
+
+  return (
+    year.published &&
+    year.actualEndDate === null &&
+    year.status === "ACTIVE" &&
+    startDate < todayDate &&
+    todayDate < endDate
+  );
 }
 
 function StatusBadge({ status }: { status: AdminUser["accountStatus"] }) {
@@ -568,6 +589,27 @@ export function RegionAdminDashboard() {
     },
   });
 
+  const completeEarlyAcademicYearMutation = useMutation({
+    mutationFn: (id: number) =>
+      apiFetch<AcademicYear>(`/api/admin/academic-years/${id}/complete-early`, {
+        method: "PUT",
+      }),
+
+    onSuccess: async () => {
+      toast.success("Учебный год досрочно завершён.");
+
+      await queryClient.invalidateQueries({
+        queryKey: ["region-admin", "academic-years"],
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось досрочно завершить учебный год", {
+        description: getErrorMessage(error),
+      });
+    },
+  });
+
   const deleteAcademicYearMutation = useMutation({
     mutationFn: (id: number) =>
       apiFetch<void>(`/api/admin/academic-years/${id}`, {
@@ -989,6 +1031,36 @@ export function RegionAdminDashboard() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
+                            {year.published &&
+                              year.status === "ACTIVE" &&
+                              year.actualEndDate === null &&
+                              canCompleteAcademicYearEarly(year) && (
+                                <ConfirmDialog
+                                  trigger={
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        completeEarlyAcademicYearMutation.isPending
+                                      }
+                                      className={`${buttonSecondary} border-amber-300 text-amber-700 hover:bg-amber-50`}
+                                    >
+                                      Досрочно завершить
+                                    </button>
+                                  }
+                                  title="Досрочно завершить учебный год?"
+                                  description={`Учебный год «${year.name}» будет завершён текущей датой.\n\nПосле завершения нельзя будет создавать новые наставнические пары, ППН и другие активности в рамках этого года. Существующие данные сохранятся и останутся доступными для просмотра и работы с историей.\n\nДосрочное завершение невозможно, если в году остались активные мероприятия, запланированные на будущее.`}
+                                  confirmLabel="Завершить год"
+                                  variant="danger"
+                                  isPending={
+                                    completeEarlyAcademicYearMutation.isPending
+                                  }
+                                  onConfirm={() =>
+                                    completeEarlyAcademicYearMutation.mutate(
+                                      year.id,
+                                    )
+                                  }
+                                />
+                              )}
                             {canEdit && (
                               <>
                                 {academicYearActionsId !== year.id ? (
