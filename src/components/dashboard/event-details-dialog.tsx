@@ -278,9 +278,13 @@ export function EventDetailsDialog({
                       : isChangingActive
                   }
                   onConfirm={() => {
-                    if (confirmationAction === "delete") {
+                    const action = confirmationAction;
+
+                    setConfirmationAction(null);
+
+                    if (action === "delete") {
                       onDelete(event);
-                    } else if (confirmationAction === "deactivate") {
+                    } else if (action === "deactivate") {
                       onChangeActive(event, false);
                     }
                   }}
