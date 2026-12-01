@@ -90,7 +90,7 @@ export function AcademicYearMentorParticipations({ academicYearId }: Props) {
 
       {isOpen && (
         <section className="mt-4 w-full rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4">
             <div>
               <h4 className="font-semibold text-[#1D3557]">
                 Участие наставников
@@ -100,7 +100,7 @@ export function AcademicYearMentorParticipations({ academicYearId }: Props) {
               </p>
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid w-full min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,auto)]">
               <input
                 type="search"
                 value={search}
@@ -109,7 +109,7 @@ export function AcademicYearMentorParticipations({ academicYearId }: Props) {
                   setPage(0);
                 }}
                 placeholder="Поиск по ФИО, МСУ или ОО"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#457B9D] sm:min-w-64"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#457B9D]"
               />
 
               <select
@@ -120,7 +120,7 @@ export function AcademicYearMentorParticipations({ academicYearId }: Props) {
                   );
                   setPage(0);
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#457B9D]"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-[#457B9D]"
               >
                 <option value="ALL">Все наставники</option>
                 <option value="YES">Подтвердили участие</option>
