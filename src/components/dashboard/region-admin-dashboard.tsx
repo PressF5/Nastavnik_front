@@ -983,7 +983,7 @@ export function RegionAdminDashboard() {
 
                             <p className="mt-2 text-sm text-slate-600">
                               {formatAcademicYearDate(year.startDate)}
-                              {" вЂ” "}
+                              {" — "}
                               {formatAcademicYearDate(year.endDate)}
                             </p>
                           </div>
