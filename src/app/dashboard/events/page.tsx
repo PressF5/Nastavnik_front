@@ -29,6 +29,17 @@ type SpringPage<T> = {
   };
 };
 
+type AcademicYear = {
+  id: number;
+  name: string;
+  published: boolean;
+  startDate: string;
+  endDate: string;
+  actualEndDate: string | null;
+  status: "PLANNED" | "ACTIVE" | "COMPLETED";
+  canEdit: boolean;
+};
+
 const inputClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20";
 
@@ -109,6 +120,10 @@ export default function EventsPage() {
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
+  const [selectedAcademicYearId, setSelectedAcademicYearId] = useState<
+    number | null
+  >(null);
+
   // Запускаем поиск после небольшой паузы во вводе текста.
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -134,11 +149,66 @@ export default function EventsPage() {
     }
   }, [isInitialized, user, canAccess, router]);
 
+  const academicYearsQuery = useQuery({
+    queryKey: ["events-academic-years", user?.id],
+    queryFn: () =>
+      apiFetch<AcademicYear[]>(
+        user?.role === "REGION_ADMIN"
+          ? "/api/admin/academic-years"
+          : "/api/academic-years/available",
+      ),
+    enabled: isInitialized && canAccess,
+  });
+
+  // Для мероприятий показываем только опубликованные начавшиеся и завершённые годы.
+  const availableAcademicYears = (academicYearsQuery.data ?? [])
+    .filter((year) => year.published && year.status !== "PLANNED")
+    .sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+  const selectedAcademicYear = availableAcademicYears.find(
+    (year) => year.id === selectedAcademicYearId,
+  );
+
+  const isCurrentAcademicYear = selectedAcademicYear?.status === "ACTIVE";
+
+  useEffect(() => {
+    if (!academicYearsQuery.isSuccess) {
+      return;
+    }
+
+    const currentSelectionExists = availableAcademicYears.some(
+      (year) => year.id === selectedAcademicYearId,
+    );
+
+    if (currentSelectionExists) {
+      return;
+    }
+
+    const defaultYear =
+      availableAcademicYears.find((year) => year.status === "ACTIVE") ??
+      availableAcademicYears[0];
+
+    setSelectedAcademicYearId(defaultYear?.id ?? null);
+  }, [
+    academicYearsQuery.isSuccess,
+    academicYearsQuery.data,
+    selectedAcademicYearId,
+  ]);
+
   const eventsQuery = useQuery({
-    queryKey: ["admin-events", user?.id, search, level, active, page],
+    queryKey: [
+      "admin-events",
+      user?.id,
+      selectedAcademicYearId,
+      search,
+      level,
+      active,
+      page,
+    ],
     queryFn: () =>
       apiFetch<SpringPage<EventItem>>("/api/admin/events", {
         params: {
+          academicYearId: selectedAcademicYearId!,
           search,
           level: level || undefined,
           active: active === "" ? undefined : active === "true",
@@ -146,7 +216,11 @@ export default function EventsPage() {
           size: pageSize,
         },
       }),
-    enabled: isInitialized && canAccess,
+    enabled:
+      isInitialized &&
+      canAccess &&
+      selectedAcademicYearId !== null &&
+      academicYearsQuery.isSuccess,
   });
 
   const deleteEventMutation = useMutation({
@@ -241,6 +315,7 @@ export default function EventsPage() {
   }
 
   const canManageSelectedEvent = Boolean(
+    isCurrentAcademicYear &&
     selectedEvent &&
     (user.role === "REGION_ADMIN"
       ? selectedEvent.level !== "MUNICIPAL"
@@ -288,11 +363,64 @@ export default function EventsPage() {
               </p>
             </div>
 
-            <EventCreateDialog
-              isRegionAdmin={user.role === "REGION_ADMIN"}
-              eventToEdit={editingEvent}
-              onCloseEdit={() => setEditingEvent(null)}
-            />
+            {isCurrentAcademicYear && (
+              <EventCreateDialog
+                isRegionAdmin={user.role === "REGION_ADMIN"}
+                eventToEdit={editingEvent}
+                onCloseEdit={() => setEditingEvent(null)}
+              />
+            )}
+          </div>
+
+          <div className="mb-5">
+            <label
+              htmlFor="events-academic-year"
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+            >
+              Учебный год
+            </label>
+
+            <select
+              id="events-academic-year"
+              value={selectedAcademicYearId ?? ""}
+              onChange={(event) => {
+                setSelectedAcademicYearId(
+                  event.target.value ? Number(event.target.value) : null,
+                );
+                setPage(0);
+                setSelectedEvent(null);
+                setEditingEvent(null);
+              }}
+              disabled={
+                academicYearsQuery.isPending ||
+                availableAcademicYears.length === 0
+              }
+              className={inputClass}
+            >
+              {academicYearsQuery.isPending && (
+                <option value="">Загружаем учебные годы...</option>
+              )}
+
+              {!academicYearsQuery.isPending &&
+                availableAcademicYears.length === 0 && (
+                  <option value="">Нет доступных учебных годов</option>
+                )}
+
+              {availableAcademicYears.map((year) => (
+                <option key={year.id} value={year.id}>
+                  {year.name}
+                  {year.status === "ACTIVE" ? " — текущий" : " — завершён"}
+                </option>
+              ))}
+            </select>
+
+            {selectedAcademicYear && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                {isCurrentAcademicYear
+                  ? "Текущий учебный год. Доступно управление мероприятиями."
+                  : "Завершённый учебный год. Доступен только просмотр мероприятий."}
+              </p>
+            )}
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             <form onSubmit={handleSearch} className="flex gap-2 md:col-span-1">
@@ -341,7 +469,27 @@ export default function EventsPage() {
             </select>
           </div>
 
-          {eventsQuery.isPending ? (
+          {academicYearsQuery.isError ? (
+            <p role="alert" className="py-8 text-center text-sm text-red-700">
+              Не удалось загрузить учебные годы:{" "}
+              {getErrorMessage(academicYearsQuery.error)}
+            </p>
+          ) : academicYearsQuery.isPending ? (
+            <p className="py-16 text-center text-sm text-slate-500">
+              Загружаем учебные годы...
+            </p>
+          ) : availableAcademicYears.length === 0 ? (
+            <div className="py-16 text-center">
+              <CalendarDays className="mx-auto size-10 text-slate-300" />
+              <p className="mt-3 font-medium text-[#1D3557]">
+                Нет доступных учебных годов
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Опубликованные учебные годы появятся здесь после начала их
+                действия.
+              </p>
+            </div>
+          ) : eventsQuery.isPending ? (
             <p className="py-16 text-center text-sm text-slate-500">
               Загружаем мероприятия...
             </p>
