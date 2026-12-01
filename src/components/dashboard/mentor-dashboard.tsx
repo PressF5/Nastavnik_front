@@ -21,7 +21,8 @@ import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-heade
 import { ProfileCompletionSection } from "@/components/dashboard/profile-completion-section";
 import { ProfileValuesList } from "@/components/dashboard/profile-values-list";
 
-type MentorshipStatus = "PENDING" | "ACCEPTED" | "REJECTED" | "ENDED";
+type MentorshipStatus =
+  "PENDING" | "ACCEPTED" | "REJECTED" | "ENDED" | "EXPIRED";
 
 type Mentorship = {
   id: number;
@@ -358,6 +359,13 @@ export function MentorDashboard() {
     enabled: user?.role === "MENTOR" && activeAcademicYearId !== null,
   });
 
+  // Загружаем полную историю назначений наставника за все учебные годы.
+  const mentorshipHistoryQuery = useQuery({
+    queryKey: ["mentor", user?.id, "mentorship-history"],
+    queryFn: () => apiFetch<Mentorship[]>("/api/mentor/mentees/history"),
+    enabled: user?.role === "MENTOR",
+  });
+
   const menteeProfileQuery = useQuery({
     queryKey: [
       "mentor",
@@ -585,7 +593,8 @@ export function MentorDashboard() {
               </p>
 
               <p className="mt-3 text-xs text-slate-500">
-                Для участия в подборе необходимо подтвердить свое участие в роли наставника в текущем учебном году.
+                Для участия в подборе необходимо подтвердить свое участие в роли
+                наставника в текущем учебном году.
               </p>
             </div>
           )}
@@ -1094,6 +1103,143 @@ export function MentorDashboard() {
                   </article>
                 ))}
               </div>
+            )}
+          </section>
+        )}
+
+        {section === "mentees" && (
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <div>
+              <h2 className="font-semibold text-[#1D3557]">
+                История наставничества
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Все назначения за текущий и предыдущие учебные годы.
+              </p>
+            </div>
+
+            {mentorshipHistoryQuery.isPending ? (
+              <p className="mt-4 text-sm text-slate-500">
+                Загружаем историю наставничества...
+              </p>
+            ) : mentorshipHistoryQuery.isError ? (
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                <p className="text-sm text-red-700">
+                  Не удалось загрузить историю наставничества.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void mentorshipHistoryQuery.refetch()}
+                  className="mt-2 text-sm font-medium text-[#457B9D] hover:underline"
+                >
+                  Повторить загрузку
+                </button>
+              </div>
+            ) : (
+              (() => {
+                // Действующие назначения текущего года уже показаны выше.
+                const history = (mentorshipHistoryQuery.data ?? []).filter(
+                  (item) =>
+                    !(
+                      item.academicYearId === activeAcademicYearId &&
+                      item.status === "ACCEPTED"
+                    ),
+                );
+
+                const statusConfig: Record<
+                  MentorshipStatus,
+                  { label: string; className: string }
+                > = {
+                  PENDING: {
+                    label: "Ожидает решения",
+                    className: "bg-amber-50 text-amber-800",
+                  },
+                  ACCEPTED: {
+                    label: "Действует",
+                    className: "bg-emerald-50 text-emerald-700",
+                  },
+                  REJECTED: {
+                    label: "Отклонено",
+                    className: "bg-red-50 text-red-700",
+                  },
+                  ENDED: {
+                    label: "Завершено",
+                    className: "bg-slate-100 text-slate-700",
+                  },
+                  EXPIRED: {
+                    label: "Истекло",
+                    className: "bg-orange-50 text-orange-700",
+                  },
+                };
+
+                if (history.length === 0) {
+                  return (
+                    <p className="mt-4 text-sm text-slate-500">
+                      История назначений пока пуста.
+                    </p>
+                  );
+                }
+
+                return (
+                  <div className="mt-4 space-y-3">
+                    {history.map((item) => {
+                      const status = statusConfig[item.status];
+
+                      return (
+                        <article
+                          key={item.id}
+                          className="flex flex-col gap-4 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-[#1D3557]">
+                              {fullName(item)}
+                            </h3>
+
+                            <p className="mt-1 text-sm text-slate-500">
+                              {item.menteeEducationalOrganizationName ??
+                                "Образовательная организация не указана"}
+                            </p>
+
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                                {item.academicYearName}
+                              </span>
+
+                              <span
+                                className={`rounded-full px-3 py-1 text-xs font-medium ${status.className}`}
+                              >
+                                {status.label}
+                              </span>
+                            </div>
+
+                            <p className="mt-2 text-xs text-slate-500">
+                              Назначение: {formatDate(item.createdAt)}
+                              {item.endedAt
+                                ? ` · Завершено: ${formatDate(item.endedAt)}`
+                                : ""}
+                            </p>
+                          </div>
+
+                          {(item.status === "ACCEPTED" ||
+                            item.status === "ENDED") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedAcademicYearId(item.academicYearId);
+                                setSelectedMenteeId(item.menteeId);
+                              }}
+                              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#457B9D]/30 bg-[#457B9D]/5 px-4 py-2.5 text-sm font-medium text-[#1D3557] transition hover:bg-[#457B9D]/10"
+                            >
+                              <UserRound size={16} />
+                              Посмотреть анкету
+                            </button>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                );
+              })()
             )}
           </section>
         )}
