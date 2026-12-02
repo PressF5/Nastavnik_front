@@ -159,6 +159,26 @@ function canCompleteAcademicYearEarly(year: AcademicYear): boolean {
   );
 }
 
+function canResumeAcademicYear(year: AcademicYear): boolean {
+  const today = new Date();
+  const todayDate = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+
+  const startDate = new Date(`${year.startDate}T00:00:00`);
+  const endDate = new Date(`${year.endDate}T00:00:00`);
+
+  return (
+    year.published &&
+    year.actualEndDate !== null &&
+    year.status === "COMPLETED" &&
+    startDate < todayDate &&
+    todayDate <= endDate
+  );
+}
+
 function StatusBadge({ status }: { status: AdminUser["accountStatus"] }) {
   const styles = {
     PENDING: "bg-amber-50 text-amber-800 ring-amber-200",
@@ -610,6 +630,27 @@ export function RegionAdminDashboard() {
     },
   });
 
+  const resumeAcademicYearMutation = useMutation({
+    mutationFn: (id: number) =>
+      apiFetch<AcademicYear>(`/api/admin/academic-years/${id}/resume`, {
+        method: "PUT",
+      }),
+
+    onSuccess: async () => {
+      toast.success("Учебный год возобновлён.");
+
+      await queryClient.invalidateQueries({
+        queryKey: ["region-admin", "academic-years"],
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось возобновить учебный год", {
+        description: getErrorMessage(error),
+      });
+    },
+  });
+
   const deleteAcademicYearMutation = useMutation({
     mutationFn: (id: number) =>
       apiFetch<void>(`/api/admin/academic-years/${id}`, {
@@ -1032,32 +1073,54 @@ export function RegionAdminDashboard() {
 
                           <div className="flex flex-wrap items-center gap-2">
                             {canCompleteAcademicYearEarly(year) && (
-                                <ConfirmDialog
-                                  trigger={
-                                    <button
-                                      type="button"
-                                      disabled={
-                                        completeEarlyAcademicYearMutation.isPending
-                                      }
-                                      className={`${buttonSecondary} border-amber-300 text-amber-700 hover:bg-amber-50`}
-                                    >
-                                      Досрочно завершить
-                                    </button>
-                                  }
-                                  title="Досрочно завершить учебный год?"
-                                  description={`Учебный год «${year.name}» будет завершён текущей датой.\n\nПосле завершения нельзя будет создавать новые наставнические пары, ППН и другие активности в рамках этого года. Существующие данные сохранятся и останутся доступными для просмотра и работы с историей.\n\nДосрочное завершение невозможно, если в году остались активные мероприятия, запланированные на будущее.`}
-                                  confirmLabel="Завершить год"
-                                  variant="danger"
-                                  isPending={
-                                    completeEarlyAcademicYearMutation.isPending
-                                  }
-                                  onConfirm={() =>
-                                    completeEarlyAcademicYearMutation.mutate(
-                                      year.id,
-                                    )
-                                  }
-                                />
-                              )}
+                              <ConfirmDialog
+                                trigger={
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      completeEarlyAcademicYearMutation.isPending
+                                    }
+                                    className={`${buttonSecondary} border-amber-300 text-amber-700 hover:bg-amber-50`}
+                                  >
+                                    Досрочно завершить
+                                  </button>
+                                }
+                                title="Досрочно завершить учебный год?"
+                                description={`Учебный год «${year.name}» будет завершён текущей датой.\n\nПосле завершения нельзя будет создавать новые наставнические пары, ППН и другие активности в рамках этого года. Существующие данные сохранятся и останутся доступными для просмотра и работы с историей.\n\nДосрочное завершение невозможно, если в году остались активные мероприятия, запланированные на будущее.`}
+                                confirmLabel="Завершить год"
+                                variant="danger"
+                                isPending={
+                                  completeEarlyAcademicYearMutation.isPending
+                                }
+                                onConfirm={() =>
+                                  completeEarlyAcademicYearMutation.mutate(
+                                    year.id,
+                                  )
+                                }
+                              />
+                            )}
+                            {canResumeAcademicYear(year) && (
+                              <ConfirmDialog
+                                trigger={
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      resumeAcademicYearMutation.isPending
+                                    }
+                                    className={`${buttonSecondary} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
+                                  >
+                                    Возобновить
+                                  </button>
+                                }
+                                title="Возобновить учебный год?"
+                                description={`Учебный год «${year.name}» снова станет действующим. Дата досрочного завершения будет сброшена, первоначальная дата окончания останется без изменений. Все существующие наставнические пары, участия, ППН, задачи и мероприятия сохранятся.`}
+                                confirmLabel="Возобновить год"
+                                isPending={resumeAcademicYearMutation.isPending}
+                                onConfirm={() =>
+                                  resumeAcademicYearMutation.mutate(year.id)
+                                }
+                              />
+                            )}
                             {canEdit && (
                               <>
                                 {academicYearActionsId !== year.id ? (
