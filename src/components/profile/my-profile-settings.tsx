@@ -62,6 +62,8 @@ export function MyProfileSettings() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
   const profileQuery = useQuery({
     queryKey: ["profile", "me"],
     queryFn: () => apiFetch<MyProfile>("/api/users/me"),
@@ -228,67 +230,67 @@ export function MyProfileSettings() {
           )}
         </div>
 
-        <form onSubmit={handleProfileSubmit}>
-          <div className="grid gap-5 py-6 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-slate-700">
-              Фамилия
-              <input
-                className={inputClass}
-                value={firstName === "" ? "" : lastName}
-                disabled={!isEditing}
-                required
-                maxLength={100}
-                onChange={(event) => setLastName(event.target.value)}
-              />
-            </label>
+        {isEditing ? (
+          <form onSubmit={handleProfileSubmit}>
+            <div className="grid gap-5 py-6 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Фамилия
+                <input
+                  className={inputClass}
+                  value={lastName}
+                  disabled={updateProfileMutation.isPending}
+                  required
+                  maxLength={100}
+                  onChange={(event) => setLastName(event.target.value)}
+                />
+              </label>
 
-            <label className="block text-sm font-medium text-slate-700">
-              Имя
-              <input
-                className={inputClass}
-                value={firstName}
-                disabled={!isEditing}
-                required
-                maxLength={100}
-                onChange={(event) => setFirstName(event.target.value)}
-              />
-            </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Имя
+                <input
+                  className={inputClass}
+                  value={firstName}
+                  disabled={updateProfileMutation.isPending}
+                  required
+                  maxLength={100}
+                  onChange={(event) => setFirstName(event.target.value)}
+                />
+              </label>
 
-            <label className="block text-sm font-medium text-slate-700">
-              Отчество
-              <input
-                className={inputClass}
-                value={middleName}
-                disabled={!isEditing}
-                maxLength={100}
-                onChange={(event) => setMiddleName(event.target.value)}
-              />
-            </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Отчество
+                <input
+                  className={inputClass}
+                  value={middleName}
+                  disabled={updateProfileMutation.isPending}
+                  maxLength={100}
+                  onChange={(event) => setMiddleName(event.target.value)}
+                />
+              </label>
 
-            <label className="block text-sm font-medium text-slate-700">
-              Дата рождения
-              <input
-                type="date"
-                className={inputClass}
-                value={birthDate}
-                disabled={!isEditing}
-                required
-                max={new Date().toLocaleDateString("en-CA")}
-                onChange={(event) => setBirthDate(event.target.value)}
-              />
-            </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Дата рождения
+                <input
+                  type="date"
+                  className={inputClass}
+                  value={birthDate}
+                  disabled={updateProfileMutation.isPending}
+                  required
+                  max={new Date().toLocaleDateString("en-CA")}
+                  onChange={(event) => setBirthDate(event.target.value)}
+                />
+              </label>
 
-            <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
-              Электронная почта
-              <input className={inputClass} value={profile.email} disabled />
-              <span className="mt-1 block text-xs font-normal text-slate-500">
-                Изменение email будет доступно после реализации подтверждения
-                нового адреса.
-              </span>
-            </label>
-          </div>
+              <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+                Электронная почта
+                <input className={inputClass} value={profile.email} disabled />
+                <span className="mt-1 block text-xs font-normal text-slate-500">
+                  Изменение email будет доступно после реализации подтверждения
+                  нового адреса.
+                </span>
+              </label>
+            </div>
 
-          {isEditing && (
             <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
               <button
                 type="button"
@@ -313,8 +315,49 @@ export function MyProfileSettings() {
                 Сохранить
               </button>
             </div>
-          )}
-        </form>
+          </form>
+        ) : (
+          <div className="grid gap-5 py-6 sm:grid-cols-2">
+            <div>
+              <p className="text-xs text-slate-500">Фамилия</p>
+              <p className="mt-1 text-sm font-medium text-slate-800">
+                {profile.lastName}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-slate-500">Имя</p>
+              <p className="mt-1 text-sm font-medium text-slate-800">
+                {profile.firstName}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-slate-500">Отчество</p>
+              <p className="mt-1 text-sm font-medium text-slate-800">
+                {profile.middleName || "Не указано"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-slate-500">Дата рождения</p>
+              <p className="mt-1 text-sm font-medium text-slate-800">
+                {profile.birthDate
+                  ? new Date(
+                      `${profile.birthDate}T00:00:00`,
+                    ).toLocaleDateString("ru-RU")
+                  : "Не указана"}
+              </p>
+            </div>
+
+            <div className="sm:col-span-2">
+              <p className="text-xs text-slate-500">Электронная почта</p>
+              <p className="mt-1 text-sm font-medium text-slate-800">
+                {profile.email}
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
@@ -332,69 +375,94 @@ export function MyProfileSettings() {
               После изменения пароля потребуется войти заново.
             </p>
           </div>
+          {!isChangingPassword && (
+            <button
+              type="button"
+              onClick={() => setIsChangingPassword(true)}
+              className="ml-auto inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <KeyRound size={16} />
+              Изменить пароль
+            </button>
+          )}
         </div>
 
-        <form onSubmit={handlePasswordSubmit} className="space-y-5 pt-6">
-          <label className="block text-sm font-medium text-slate-700">
-            Текущий пароль
-            <input
-              type="password"
-              autoComplete="current-password"
-              className={inputClass}
-              value={currentPassword}
-              required
-              onChange={(event) => setCurrentPassword(event.target.value)}
-            />
-          </label>
-
-          <div className="grid gap-5 sm:grid-cols-2">
+        {isChangingPassword && (
+          <form onSubmit={handlePasswordSubmit} className="space-y-5 pt-6">
             <label className="block text-sm font-medium text-slate-700">
-              Новый пароль
+              Текущий пароль
               <input
                 type="password"
-                autoComplete="new-password"
+                autoComplete="current-password"
                 className={inputClass}
-                value={newPassword}
+                value={currentPassword}
                 required
-                minLength={8}
-                maxLength={100}
-                onChange={(event) => setNewPassword(event.target.value)}
+                onChange={(event) => setCurrentPassword(event.target.value)}
               />
             </label>
 
-            <label className="block text-sm font-medium text-slate-700">
-              Подтверждение нового пароля
-              <input
-                type="password"
-                autoComplete="new-password"
-                className={inputClass}
-                value={confirmPassword}
-                required
-                minLength={8}
-                maxLength={100}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-            </label>
-          </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Новый пароль
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  className={inputClass}
+                  value={newPassword}
+                  required
+                  minLength={8}
+                  maxLength={100}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+              </label>
 
-          <div className="flex justify-end border-t border-slate-100 pt-5">
-            <button
-              type="submit"
-              disabled={changePasswordMutation.isPending}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#27476f] disabled:opacity-50"
-            >
-              {changePasswordMutation.isPending ? (
-                <LoaderCircle size={16} className="animate-spin" />
-              ) : (
-                <KeyRound size={16} />
-              )}
+              <label className="block text-sm font-medium text-slate-700">
+                Подтверждение нового пароля
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  className={inputClass}
+                  value={confirmPassword}
+                  required
+                  minLength={8}
+                  maxLength={100}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                />
+              </label>
+            </div>
 
-              {changePasswordMutation.isPending
-                ? "Изменяем..."
-                : "Изменить пароль"}
-            </button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmPassword("");
+                  setIsChangingPassword(false);
+                }}
+                disabled={changePasswordMutation.isPending}
+                className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Отмена
+              </button>
+
+              <button
+                type="submit"
+                disabled={changePasswordMutation.isPending}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#27476f] disabled:opacity-50"
+              >
+                {changePasswordMutation.isPending ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <KeyRound size={16} />
+                )}
+                {changePasswordMutation.isPending
+                  ? "Изменяем..."
+                  : "Сохранить пароль"}
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     </>
   );

@@ -3,7 +3,14 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, UserRound, Save, LoaderCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  UserRound,
+  Save,
+  LoaderCircle,
+  Pencil,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -142,6 +149,7 @@ export default function ProfilePage() {
   const isInitialized = useAuthStore((state) => state.isInitialized);
 
   const [values, setValues] = useState<Record<number, FieldValue>>({});
+  const [isEditingForm, setIsEditingForm] = useState(false);
 
   useEffect(() => {
     if (isInitialized && !user) {
@@ -192,6 +200,58 @@ export default function ProfilePage() {
     }));
   }
 
+  function cancelFormEditing() {
+    const initialValues: Record<number, FieldValue> = {};
+
+    for (const item of fields) {
+      initialValues[item.field.id] = getInitialValue(item);
+    }
+
+    setValues(initialValues);
+    setIsEditingForm(false);
+  }
+
+  function getDisplayValue(item: ProfileFormField): string {
+    const { field } = item;
+    const value = values[field.id];
+
+    if (value === undefined || value === "") {
+      return "Не указано";
+    }
+
+    switch (field.fieldType) {
+      case "TEXT":
+      case "TEXTAREA":
+      case "NUMBER":
+        return String(value);
+
+      case "DATE":
+        return typeof value === "string" && value
+          ? new Date(`${value}T00:00:00`).toLocaleDateString("ru-RU")
+          : "Не указано";
+
+      case "BOOLEAN":
+        return typeof value === "boolean"
+          ? value
+            ? "Да"
+            : "Нет"
+          : "Не указано";
+
+      case "SELECT":
+      case "MULTISELECT": {
+        const selectedIds = Array.isArray(value) ? value : [];
+
+        const selectedLabels = field.options
+          .filter((option) => selectedIds.includes(option.id))
+          .map((option) => option.label);
+
+        return selectedLabels.length > 0
+          ? selectedLabels.join(", ")
+          : "Не указано";
+      }
+    }
+  }
+
   const saveMutation = useMutation({
     mutationFn: (request: { values: SaveProfileValueRequest[] }) =>
       apiFetch<SavedProfileValue[]>("/api/profile-values/my-form", {
@@ -201,6 +261,7 @@ export default function ProfilePage() {
 
     onSuccess: async () => {
       toast.success("Анкета успешно сохранена.");
+      setIsEditingForm(false);
 
       await queryClient.invalidateQueries({
         queryKey: ["profile", "my-form"],
@@ -214,7 +275,7 @@ export default function ProfilePage() {
     },
   });
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (fields.length === 0) {
@@ -319,6 +380,21 @@ export default function ProfilePage() {
               </p>
             </div>
 
+            {profileQuery.isSuccess && fields.length > 0 && (
+              <div className="flex justify-end pt-5">
+                {!isEditingForm && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingForm(true)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <Pencil size={16} />
+                    Редактировать анкету
+                  </button>
+                )}
+              </div>
+            )}
+
             {profileQuery.isPending && (
               <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
                 <LoaderCircle size={18} className="animate-spin" />
@@ -349,227 +425,262 @@ export default function ProfilePage() {
             )}
 
             {profileQuery.isSuccess && fields.length > 0 && (
-              <form onSubmit={handleSubmit}>
-                <div className="space-y-6 py-6">
-                  {fields.map(({ field }) => {
-                    const roleAssignment = field.roles.find(
-                      (role) => role.roleCode === user.role,
-                    );
+              <>
+                {isEditingForm ? (
+                  <form onSubmit={handleSubmit}>
+                    <div className="space-y-6 py-6">
+                      {fields.map(({ field }) => {
+                        const roleAssignment = field.roles.find(
+                          (role) => role.roleCode === user.role,
+                        );
 
-                    const required = roleAssignment?.required ?? false;
-                    const value = values[field.id];
+                        const required = roleAssignment?.required ?? false;
+                        const value = values[field.id];
 
-                    const selectedOptionIds = Array.isArray(value) ? value : [];
-                    const visibleOptions = field.options.filter(
-                      (option) =>
-                        option.active || selectedOptionIds.includes(option.id),
-                    );
+                        const selectedOptionIds = Array.isArray(value)
+                          ? value
+                          : [];
+                        const visibleOptions = field.options.filter(
+                          (option) =>
+                            option.active ||
+                            selectedOptionIds.includes(option.id),
+                        );
 
-                    return (
-                      <div key={field.id}>
-                        <label
-                          htmlFor={`field-${field.id}`}
-                          className="block text-sm font-medium text-slate-800"
-                        >
-                          {field.name}
+                        return (
+                          <div key={field.id}>
+                            <label
+                              htmlFor={`field-${field.id}`}
+                              className="block text-sm font-medium text-slate-800"
+                            >
+                              {field.name}
 
-                          {required && (
-                            <span className="ml-1 text-red-600">*</span>
-                          )}
-                        </label>
+                              {required && (
+                                <span className="ml-1 text-red-600">*</span>
+                              )}
+                            </label>
 
-                        {/* TEXT */}
-                        {field.fieldType === "TEXT" && (
-                          <input
-                            id={`field-${field.id}`}
-                            type="text"
-                            className={inputClass}
-                            value={typeof value === "string" ? value : ""}
-                            required={required}
-                            onChange={(event) =>
-                              updateValue(field.id, event.target.value)
-                            }
-                          />
-                        )}
+                            {/* TEXT */}
+                            {field.fieldType === "TEXT" && (
+                              <input
+                                id={`field-${field.id}`}
+                                type="text"
+                                className={inputClass}
+                                value={typeof value === "string" ? value : ""}
+                                required={required}
+                                onChange={(event) =>
+                                  updateValue(field.id, event.target.value)
+                                }
+                              />
+                            )}
 
-                        {/* TEXTAREA */}
-                        {field.fieldType === "TEXTAREA" && (
-                          <textarea
-                            id={`field-${field.id}`}
-                            rows={4}
-                            className={inputClass}
-                            value={typeof value === "string" ? value : ""}
-                            required={required}
-                            onChange={(event) =>
-                              updateValue(field.id, event.target.value)
-                            }
-                          />
-                        )}
+                            {/* TEXTAREA */}
+                            {field.fieldType === "TEXTAREA" && (
+                              <textarea
+                                id={`field-${field.id}`}
+                                rows={4}
+                                className={inputClass}
+                                value={typeof value === "string" ? value : ""}
+                                required={required}
+                                onChange={(event) =>
+                                  updateValue(field.id, event.target.value)
+                                }
+                              />
+                            )}
 
-                        {/* NUMBER */}
-                        {field.fieldType === "NUMBER" && (
-                          <input
-                            id={`field-${field.id}`}
-                            type="number"
-                            step="any"
-                            className={inputClass}
-                            value={typeof value === "string" ? value : ""}
-                            required={required}
-                            onChange={(event) =>
-                              updateValue(field.id, event.target.value)
-                            }
-                          />
-                        )}
+                            {/* NUMBER */}
+                            {field.fieldType === "NUMBER" && (
+                              <input
+                                id={`field-${field.id}`}
+                                type="number"
+                                step="any"
+                                className={inputClass}
+                                value={typeof value === "string" ? value : ""}
+                                required={required}
+                                onChange={(event) =>
+                                  updateValue(field.id, event.target.value)
+                                }
+                              />
+                            )}
 
-                        {/* DATE */}
-                        {field.fieldType === "DATE" && (
-                          <input
-                            id={`field-${field.id}`}
-                            type="date"
-                            className={inputClass}
-                            value={typeof value === "string" ? value : ""}
-                            required={required}
-                            onChange={(event) =>
-                              updateValue(field.id, event.target.value)
-                            }
-                          />
-                        )}
+                            {/* DATE */}
+                            {field.fieldType === "DATE" && (
+                              <input
+                                id={`field-${field.id}`}
+                                type="date"
+                                className={inputClass}
+                                value={typeof value === "string" ? value : ""}
+                                required={required}
+                                onChange={(event) =>
+                                  updateValue(field.id, event.target.value)
+                                }
+                              />
+                            )}
 
-                        {/* BOOLEAN */}
-                        {field.fieldType === "BOOLEAN" && (
-                          <select
-                            id={`field-${field.id}`}
-                            className={inputClass}
-                            value={
-                              typeof value === "boolean" ? String(value) : ""
-                            }
-                            required={required}
-                            onChange={(event) =>
-                              updateValue(
-                                field.id,
-                                event.target.value === ""
-                                  ? ""
-                                  : event.target.value === "true",
-                              )
-                            }
-                          >
-                            <option value="">Не выбрано</option>
-                            <option value="true">Да</option>
-                            <option value="false">Нет</option>
-                          </select>
-                        )}
-
-                        {/* SELECT */}
-                        {field.fieldType === "SELECT" && (
-                          <select
-                            id={`field-${field.id}`}
-                            className={inputClass}
-                            value={
-                              selectedOptionIds.length > 0
-                                ? String(selectedOptionIds[0])
-                                : ""
-                            }
-                            required={required}
-                            onChange={(event) =>
-                              updateValue(
-                                field.id,
-                                event.target.value
-                                  ? [Number(event.target.value)]
-                                  : [],
-                              )
-                            }
-                          >
-                            <option value="">Выберите вариант</option>
-
-                            {visibleOptions.map((option) => (
-                              <option
-                                key={option.id}
-                                value={option.id}
-                                disabled={!option.active}
+                            {/* BOOLEAN */}
+                            {field.fieldType === "BOOLEAN" && (
+                              <select
+                                id={`field-${field.id}`}
+                                className={inputClass}
+                                value={
+                                  typeof value === "boolean"
+                                    ? String(value)
+                                    : ""
+                                }
+                                required={required}
+                                onChange={(event) =>
+                                  updateValue(
+                                    field.id,
+                                    event.target.value === ""
+                                      ? ""
+                                      : event.target.value === "true",
+                                  )
+                                }
                               >
-                                {option.label}
-                                {!option.active ? " (неактивен)" : ""}
-                              </option>
-                            ))}
-                          </select>
-                        )}
+                                <option value="">Не выбрано</option>
+                                <option value="true">Да</option>
+                                <option value="false">Нет</option>
+                              </select>
+                            )}
 
-                        {/* MULTISELECT */}
-                        {field.fieldType === "MULTISELECT" && (
-                          <div className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3">
-                            {visibleOptions.map((option) => {
-                              const isSelected = selectedOptionIds.includes(
-                                option.id,
-                              );
+                            {/* SELECT */}
+                            {field.fieldType === "SELECT" && (
+                              <select
+                                id={`field-${field.id}`}
+                                className={inputClass}
+                                value={
+                                  selectedOptionIds.length > 0
+                                    ? String(selectedOptionIds[0])
+                                    : ""
+                                }
+                                required={required}
+                                onChange={(event) =>
+                                  updateValue(
+                                    field.id,
+                                    event.target.value
+                                      ? [Number(event.target.value)]
+                                      : [],
+                                  )
+                                }
+                              >
+                                <option value="">Выберите вариант</option>
 
-                              return (
-                                <label
-                                  key={option.id}
-                                  className={`flex items-center gap-3 rounded-md p-2 text-sm ${
-                                    option.active
-                                      ? "cursor-pointer hover:bg-slate-50"
-                                      : "cursor-default bg-slate-50"
-                                  }`}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    disabled={!option.active && !isSelected}
-                                    onChange={(event) => {
-                                      const nextIds = event.target.checked
-                                        ? [...selectedOptionIds, option.id]
-                                        : selectedOptionIds.filter(
-                                            (id) => id !== option.id,
-                                          );
-
-                                      updateValue(field.id, nextIds);
-                                    }}
-                                    className="size-4 rounded border-slate-300 text-[#457B9D] focus:ring-[#457B9D]"
-                                  />
-
-                                  <span
-                                    className={
-                                      !option.active ? "text-slate-500" : ""
-                                    }
+                                {visibleOptions.map((option) => (
+                                  <option
+                                    key={option.id}
+                                    value={option.id}
+                                    disabled={!option.active}
                                   >
                                     {option.label}
                                     {!option.active ? " (неактивен)" : ""}
-                                  </span>
-                                </label>
-                              );
-                            })}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
 
-                            {!field.options.some((option) => option.active) && (
-                              <p className="text-sm text-slate-500">
-                                Новых вариантов ответа пока нет. Сохранённые
-                                неактивные варианты можно снять.
-                              </p>
+                            {/* MULTISELECT */}
+                            {field.fieldType === "MULTISELECT" && (
+                              <div className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3">
+                                {visibleOptions.map((option) => {
+                                  const isSelected = selectedOptionIds.includes(
+                                    option.id,
+                                  );
+
+                                  return (
+                                    <label
+                                      key={option.id}
+                                      className={`flex items-center gap-3 rounded-md p-2 text-sm ${
+                                        option.active
+                                          ? "cursor-pointer hover:bg-slate-50"
+                                          : "cursor-default bg-slate-50"
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        disabled={!option.active && !isSelected}
+                                        onChange={(event) => {
+                                          const nextIds = event.target.checked
+                                            ? [...selectedOptionIds, option.id]
+                                            : selectedOptionIds.filter(
+                                                (id) => id !== option.id,
+                                              );
+
+                                          updateValue(field.id, nextIds);
+                                        }}
+                                        className="size-4 rounded border-slate-300 text-[#457B9D] focus:ring-[#457B9D]"
+                                      />
+
+                                      <span
+                                        className={
+                                          !option.active ? "text-slate-500" : ""
+                                        }
+                                      >
+                                        {option.label}
+                                        {!option.active ? " (неактивен)" : ""}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+
+                                {!field.options.some(
+                                  (option) => option.active,
+                                ) && (
+                                  <p className="text-sm text-slate-500">
+                                    Новых вариантов ответа пока нет. Сохранённые
+                                    неактивные варианты можно снять.
+                                  </p>
+                                )}
+                              </div>
                             )}
                           </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+                      <button
+                        type="button"
+                        onClick={cancelFormEditing}
+                        disabled={saveMutation.isPending}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        <X size={16} />
+                        Отмена
+                      </button>
+
+                      <button
+                        type="submit"
+                        disabled={saveMutation.isPending}
+                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#27476f] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {saveMutation.isPending ? (
+                          <LoaderCircle size={17} className="animate-spin" />
+                        ) : (
+                          <Save size={17} />
                         )}
+
+                        {saveMutation.isPending
+                          ? "Сохраняем..."
+                          : "Сохранить анкету"}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="grid gap-5 py-6 sm:grid-cols-2">
+                    {fields.map((item) => (
+                      <div key={item.field.id}>
+                        <p className="text-xs font-medium text-slate-500">
+                          {item.field.name}
+                        </p>
+
+                        <p className="mt-1 whitespace-pre-wrap text-sm font-medium text-slate-800">
+                          {getDisplayValue(item)}
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
-
-                <div className="flex justify-end border-t border-slate-100 pt-5">
-                  <button
-                    type="submit"
-                    disabled={saveMutation.isPending}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#27476f] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {saveMutation.isPending ? (
-                      <LoaderCircle size={17} className="animate-spin" />
-                    ) : (
-                      <Save size={17} />
-                    )}
-
-                    {saveMutation.isPending
-                      ? "Сохраняем..."
-                      : "Сохранить анкету"}
-                  </button>
-                </div>
-              </form>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </section>
         )}
