@@ -3,16 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Save,
-  LoaderCircle,
-  Pencil,
-  UserRound,
-  ClipboardList,
-  KeyRound,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Save, LoaderCircle, Pencil, ClipboardList, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiFetch, ApiError } from "@/lib/api-client";
@@ -352,31 +343,37 @@ export default function ProfilePage() {
         {/* Динамическая анкета */}
         {isProfileRole && (
           <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-lg font-semibold text-[#1D3557]">
-                Анкета профиля
-              </h2>
+            <div className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D]">
+                  <ClipboardList size={21} />
+                </div>
 
-              <p className="mt-1 text-sm text-slate-500">
-                Заполните информацию о себе. Обязательные поля отмечены
-                звёздочкой.
-              </p>
-            </div>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold text-[#1D3557]">
+                    Анкета профиля
+                  </h2>
 
-            {profileQuery.isSuccess && fields.length > 0 && (
-              <div className="flex justify-end pt-4">
-                {!isEditingForm && (
+                  <p className="mt-1 text-sm text-slate-500">
+                    Заполните информацию о себе. Обязательные поля отмечены
+                    звёздочкой.
+                  </p>
+                </div>
+              </div>
+
+              {profileQuery.isSuccess &&
+                fields.length > 0 &&
+                !isEditingForm && (
                   <button
                     type="button"
                     onClick={() => setIsEditingForm(true)}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+                    className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto"
                   >
                     <Pencil size={16} />
                     Редактировать анкету
                   </button>
                 )}
-              </div>
-            )}
+            </div>
 
             {profileQuery.isPending && (
               <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
