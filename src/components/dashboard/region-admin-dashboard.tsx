@@ -955,8 +955,9 @@ export function RegionAdminDashboard() {
                             }
 
                             if (
+                              canEdit &&
                               editingAcademicYearStartDate >=
-                              editingAcademicYearEndDate
+                                editingAcademicYearEndDate
                             ) {
                               toast.error(
                                 "Дата начала должна быть раньше даты окончания.",
@@ -995,6 +996,7 @@ export function RegionAdminDashboard() {
                               className={inputClass}
                               type="date"
                               required
+                              disabled={!canEdit}
                               value={editingAcademicYearStartDate}
                               onChange={(event) =>
                                 setEditingAcademicYearStartDate(
@@ -1010,6 +1012,7 @@ export function RegionAdminDashboard() {
                               className={inputClass}
                               type="date"
                               required
+                              disabled={!canEdit}
                               min={editingAcademicYearStartDate || undefined}
                               value={editingAcademicYearEndDate}
                               onChange={(event) =>
@@ -1019,6 +1022,14 @@ export function RegionAdminDashboard() {
                               }
                             />
                           </label>
+                          {!canEdit && (
+                            <p className="text-xs text-amber-700 sm:col-span-3">
+                              Даты нельзя изменить, поскольку с этим учебным
+                              годом уже связаны наставнические пары,
+                              подтверждённые участия или мероприятия. Название
+                              учебного года можно изменить.
+                            </p>
+                          )}
                           <div className="flex flex-wrap items-end gap-2 sm:col-span-3">
                             <button
                               type="submit"
@@ -1121,75 +1132,73 @@ export function RegionAdminDashboard() {
                                 }
                               />
                             )}
-                            {canEdit && (
-                              <>
-                                {academicYearActionsId !== year.id ? (
+                            <>
+                              {academicYearActionsId !== year.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAcademicYearActionsId(year.id)
+                                  }
+                                  className={buttonSecondary}
+                                >
+                                  <Pencil size={15} />
+                                  Редактировать
+                                </button>
+                              ) : (
+                                <>
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      setAcademicYearActionsId(year.id)
-                                    }
+                                    onClick={() => {
+                                      startEditingAcademicYear(year);
+                                      setAcademicYearActionsId(null);
+                                    }}
                                     className={buttonSecondary}
                                   >
                                     <Pencil size={15} />
-                                    Редактировать
+                                    Изменить
                                   </button>
-                                ) : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        startEditingAcademicYear(year);
-                                        setAcademicYearActionsId(null);
-                                      }}
-                                      className={buttonSecondary}
-                                    >
-                                      <Pencil size={15} />
-                                      Изменить
-                                    </button>
 
-                                    {canDelete && (
-                                      <ConfirmDialog
-                                        trigger={
-                                          <button
-                                            type="button"
-                                            disabled={
-                                              deleteAcademicYearMutation.isPending
-                                            }
-                                            className={`${buttonSecondary} text-red-600 hover:border-red-300 hover:bg-red-50`}
-                                          >
-                                            <Trash2 size={15} />
-                                            Удалить
-                                          </button>
-                                        }
-                                        title="Удалить учебный год?"
-                                        description={`Учебный год «${year.name}» будет удалён. Если к нему привязаны наставнические пары или подтверждённое участие наставников, удалить его нельзя.`}
-                                        confirmLabel="Удалить"
-                                        variant="danger"
-                                        isPending={
-                                          deleteAcademicYearMutation.isPending
-                                        }
-                                        onConfirm={() =>
-                                          deleteAcademicYearMutation.mutate(
-                                            year.id,
-                                          )
-                                        }
-                                      />
-                                    )}
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setAcademicYearActionsId(null)
+                                  {canDelete && (
+                                    <ConfirmDialog
+                                      trigger={
+                                        <button
+                                          type="button"
+                                          disabled={
+                                            deleteAcademicYearMutation.isPending
+                                          }
+                                          className={`${buttonSecondary} text-red-600 hover:border-red-300 hover:bg-red-50`}
+                                        >
+                                          <Trash2 size={15} />
+                                          Удалить
+                                        </button>
                                       }
-                                      className={buttonSecondary}
-                                    >
-                                      Отмена
-                                    </button>
-                                  </>
-                                )}
-                              </>
-                            )}
+                                      title="Удалить учебный год?"
+                                      description={`Учебный год «${year.name}» будет удалён. Если к нему привязаны наставнические пары или подтверждённое участие наставников, удалить его нельзя.`}
+                                      confirmLabel="Удалить"
+                                      variant="danger"
+                                      isPending={
+                                        deleteAcademicYearMutation.isPending
+                                      }
+                                      onConfirm={() =>
+                                        deleteAcademicYearMutation.mutate(
+                                          year.id,
+                                        )
+                                      }
+                                    />
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setAcademicYearActionsId(null)
+                                    }
+                                    className={buttonSecondary}
+                                  >
+                                    Отмена
+                                  </button>
+                                </>
+                              )}
+                            </>
 
                             {!year.published && (
                               <button
