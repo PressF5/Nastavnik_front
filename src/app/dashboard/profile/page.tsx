@@ -10,6 +10,8 @@ import { useState } from "react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 
+import { MyProfileSettings } from "@/components/profile/my-profile-settings";
+
 type ProfileFieldType =
   | "TEXT"
   | "TEXTAREA"
@@ -301,39 +303,7 @@ export default function ProfilePage() {
         </button>
 
         {/* Основная информация пользователя */}
-        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[#E8F0F5] text-[#457B9D]">
-              <UserRound size={28} />
-            </div>
-
-            <div className="min-w-0">
-              <h1 className="text-xl font-semibold text-[#1D3557]">
-                Профиль пользователя
-              </h1>
-
-              <p className="mt-1 text-sm text-slate-500">{fullName}</p>
-
-              <p className="mt-1 text-sm text-slate-500">{user.email}</p>
-            </div>
-          </div>
-
-          <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
-            <div>
-              <p className="text-sm text-slate-500">Роль</p>
-              <p className="mt-1 font-medium">
-                {roleLabels[user.role] ?? user.role}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-slate-500">Статус учётной записи</p>
-              <p className="mt-1 font-medium">
-                {statusLabels[user.accountStatus] ?? user.accountStatus}
-              </p>
-            </div>
-          </div>
-        </section>
+        <MyProfileSettings />
 
         {/* Динамическая анкета */}
         {isProfileRole && (

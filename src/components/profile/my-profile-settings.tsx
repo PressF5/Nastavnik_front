@@ -1,0 +1,401 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { KeyRound, LoaderCircle, Pencil, Save, X } from "lucide-react";
+import { toast } from "sonner";
+
+import { apiFetch, ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth-store";
+
+type MyProfile = {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  middleName: string | null;
+  birthDate: string;
+  role: string;
+  accountStatus: string;
+};
+
+type UpdateProfileRequest = {
+  firstName: string;
+  lastName: string;
+  middleName: string | null;
+  birthDate: string;
+};
+
+type ChangePasswordRequest = {
+  currentPassword: string;
+  newPassword: string;
+};
+
+const inputClass =
+  "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20";
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiError || error instanceof Error) {
+    return error.message;
+  }
+
+  return "Произошла непредвиденная ошибка.";
+}
+
+export function MyProfileSettings() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const user = useAuthStore((state) => state.user);
+  const updateUser = useAuthStore((state) => state.updateUser);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
+
+  const [isEditing, setIsEditing] = useState(false);
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [middleName, setMiddleName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const profileQuery = useQuery({
+    queryKey: ["profile", "me"],
+    queryFn: () => apiFetch<MyProfile>("/api/users/me"),
+    enabled: Boolean(user),
+  });
+
+  const profile = profileQuery.data;
+
+  useEffect(() => {
+    if (!profile) return;
+
+    setFirstName(profile.firstName);
+    setLastName(profile.lastName);
+    setMiddleName(profile.middleName ?? "");
+    setBirthDate(profile.birthDate);
+  }, [profile]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: (request: UpdateProfileRequest) =>
+      apiFetch<MyProfile>("/api/users/me", {
+        method: "PUT",
+        body: JSON.stringify(request),
+      }),
+
+    onSuccess: async (updatedProfile) => {
+      updateUser({
+        firstName: updatedProfile.firstName,
+        lastName: updatedProfile.lastName,
+        middleName: updatedProfile.middleName,
+        email: updatedProfile.email,
+        role: updatedProfile.role,
+        accountStatus: updatedProfile.accountStatus,
+      });
+
+      await queryClient.setQueryData(["profile", "me"], updatedProfile);
+
+      setIsEditing(false);
+      toast.success("Личные данные успешно сохранены.");
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось сохранить профиль", {
+        description: getErrorMessage(error),
+      });
+    },
+  });
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (request: ChangePasswordRequest) =>
+      apiFetch<void>("/api/users/me/password", {
+        method: "PUT",
+        body: JSON.stringify(request),
+      }),
+
+    onSuccess: () => {
+      clearAuth();
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+
+      toast.success("Пароль изменён. Войдите с новым паролем.");
+
+      router.replace("/login");
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось изменить пароль", {
+        description: getErrorMessage(error),
+      });
+    },
+  });
+
+  function handleProfileSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    updateProfileMutation.mutate({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      middleName: middleName.trim() || null,
+      birthDate,
+    });
+  }
+
+  function handlePasswordSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (newPassword !== confirmPassword) {
+      toast.error("Новый пароль и подтверждение не совпадают.");
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      toast.error("Новый пароль должен отличаться от текущего.");
+      return;
+    }
+
+    changePasswordMutation.mutate({
+      currentPassword,
+      newPassword,
+    });
+  }
+
+  function cancelEditing() {
+    if (!profile) return;
+
+    setFirstName(profile.firstName);
+    setLastName(profile.lastName);
+    setMiddleName(profile.middleName ?? "");
+    setBirthDate(profile.birthDate);
+
+    setIsEditing(false);
+  }
+
+  if (profileQuery.isPending) {
+    return (
+      <section className="mt-6 flex min-h-40 items-center justify-center rounded-xl border border-slate-200 bg-white">
+        <LoaderCircle className="animate-spin text-[#457B9D]" size={22} />
+      </section>
+    );
+  }
+
+  if (profileQuery.isError || !profile) {
+    return (
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
+        <p className="text-sm text-red-700">
+          Не удалось загрузить личные данные.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => void profileQuery.refetch()}
+          className="mt-3 text-sm font-medium text-[#457B9D] underline"
+        >
+          Повторить запрос
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5">
+          <div>
+            <h2 className="text-lg font-semibold text-[#1D3557]">
+              Личные данные
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Здесь можно изменить информацию своей учётной записи.
+            </p>
+          </div>
+
+          {!isEditing && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              <Pencil size={16} />
+              Редактировать
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={handleProfileSubmit}>
+          <div className="grid gap-5 py-6 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-slate-700">
+              Фамилия
+              <input
+                className={inputClass}
+                value={firstName === "" ? "" : lastName}
+                disabled={!isEditing}
+                required
+                maxLength={100}
+                onChange={(event) => setLastName(event.target.value)}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700">
+              Имя
+              <input
+                className={inputClass}
+                value={firstName}
+                disabled={!isEditing}
+                required
+                maxLength={100}
+                onChange={(event) => setFirstName(event.target.value)}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700">
+              Отчество
+              <input
+                className={inputClass}
+                value={middleName}
+                disabled={!isEditing}
+                maxLength={100}
+                onChange={(event) => setMiddleName(event.target.value)}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700">
+              Дата рождения
+              <input
+                type="date"
+                className={inputClass}
+                value={birthDate}
+                disabled={!isEditing}
+                required
+                max={new Date().toLocaleDateString("en-CA")}
+                onChange={(event) => setBirthDate(event.target.value)}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+              Электронная почта
+              <input className={inputClass} value={profile.email} disabled />
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Изменение email будет доступно после реализации подтверждения
+                нового адреса.
+              </span>
+            </label>
+          </div>
+
+          {isEditing && (
+            <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+              <button
+                type="button"
+                onClick={cancelEditing}
+                disabled={updateProfileMutation.isPending}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <X size={16} />
+                Отмена
+              </button>
+
+              <button
+                type="submit"
+                disabled={updateProfileMutation.isPending}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#27476f] disabled:opacity-50"
+              >
+                {updateProfileMutation.isPending ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <Save size={16} />
+                )}
+                Сохранить
+              </button>
+            </div>
+          )}
+        </form>
+      </section>
+
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex items-center gap-3 border-b border-slate-100 pb-5">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D]">
+            <KeyRound size={21} />
+          </div>
+
+          <div>
+            <h2 className="text-lg font-semibold text-[#1D3557]">
+              Изменение пароля
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              После изменения пароля потребуется войти заново.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handlePasswordSubmit} className="space-y-5 pt-6">
+          <label className="block text-sm font-medium text-slate-700">
+            Текущий пароль
+            <input
+              type="password"
+              autoComplete="current-password"
+              className={inputClass}
+              value={currentPassword}
+              required
+              onChange={(event) => setCurrentPassword(event.target.value)}
+            />
+          </label>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-slate-700">
+              Новый пароль
+              <input
+                type="password"
+                autoComplete="new-password"
+                className={inputClass}
+                value={newPassword}
+                required
+                minLength={8}
+                maxLength={100}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700">
+              Подтверждение нового пароля
+              <input
+                type="password"
+                autoComplete="new-password"
+                className={inputClass}
+                value={confirmPassword}
+                required
+                minLength={8}
+                maxLength={100}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="flex justify-end border-t border-slate-100 pt-5">
+            <button
+              type="submit"
+              disabled={changePasswordMutation.isPending}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#27476f] disabled:opacity-50"
+            >
+              {changePasswordMutation.isPending ? (
+                <LoaderCircle size={16} className="animate-spin" />
+              ) : (
+                <KeyRound size={16} />
+              )}
+
+              {changePasswordMutation.isPending
+                ? "Изменяем..."
+                : "Изменить пароль"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </>
+  );
+}
