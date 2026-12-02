@@ -1031,10 +1031,7 @@ export function RegionAdminDashboard() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            {year.published &&
-                              year.status === "ACTIVE" &&
-                              year.actualEndDate === null &&
-                              canCompleteAcademicYearEarly(year) && (
+                            {canCompleteAcademicYearEarly(year) && (
                                 <ConfirmDialog
                                   trigger={
                                     <button
