@@ -1044,7 +1044,7 @@ export function RegionAdminDashboard() {
                             <button
                               type="button"
                               onClick={() => setEditingAcademicYearId(null)}
-                              className={buttonSecondary}
+                              className={`${buttonSecondary} flex-1`}
                             >
                               Отмена
                             </button>
@@ -1083,33 +1083,35 @@ export function RegionAdminDashboard() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            {canCompleteAcademicYearEarly(year) && (
-                              <ConfirmDialog
-                                trigger={
-                                  <button
-                                    type="button"
-                                    disabled={
-                                      completeEarlyAcademicYearMutation.isPending
-                                    }
-                                    className={`${buttonSecondary} border-amber-300 text-amber-700 hover:bg-amber-50`}
-                                  >
-                                    Досрочно завершить
-                                  </button>
-                                }
-                                title="Досрочно завершить учебный год?"
-                                description={`Учебный год «${year.name}» будет завершён текущей датой.\n\nПосле завершения нельзя будет создавать новые наставнические пары, ППН и другие активности в рамках этого года. Существующие данные сохранятся и останутся доступными для просмотра и работы с историей.\n\nДосрочное завершение невозможно, если в году остались активные мероприятия, запланированные на будущее.`}
-                                confirmLabel="Завершить год"
-                                variant="danger"
-                                isPending={
-                                  completeEarlyAcademicYearMutation.isPending
-                                }
-                                onConfirm={() =>
-                                  completeEarlyAcademicYearMutation.mutate(
-                                    year.id,
-                                  )
-                                }
-                              />
-                            )}
+                            {!isEditing &&
+                              academicYearActionsId !== year.id &&
+                              canCompleteAcademicYearEarly(year) && (
+                                <ConfirmDialog
+                                  trigger={
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        completeEarlyAcademicYearMutation.isPending
+                                      }
+                                      className={`${buttonSecondary} border-amber-300 text-amber-700 hover:bg-amber-50`}
+                                    >
+                                      Досрочно завершить
+                                    </button>
+                                  }
+                                  title="Досрочно завершить учебный год?"
+                                  description={`Учебный год «${year.name}» будет завершён текущей датой.\n\nПосле завершения нельзя будет создавать новые наставнические пары, ППН и другие активности в рамках этого года. Существующие данные сохранятся и останутся доступными для просмотра и работы с историей.\n\nДосрочное завершение невозможно, если в году остались активные мероприятия, запланированные на будущее.`}
+                                  confirmLabel="Завершить год"
+                                  variant="danger"
+                                  isPending={
+                                    completeEarlyAcademicYearMutation.isPending
+                                  }
+                                  onConfirm={() =>
+                                    completeEarlyAcademicYearMutation.mutate(
+                                      year.id,
+                                    )
+                                  }
+                                />
+                              )}
                             {canResumeAcademicYear(year) && (
                               <ConfirmDialog
                                 trigger={
