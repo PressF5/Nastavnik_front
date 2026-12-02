@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Eye,
+  EyeOff,
   KeyRound,
   LoaderCircle,
   Pencil,
@@ -70,6 +72,10 @@ export function MyProfileSettings() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const profileQuery = useQuery({
     queryKey: ["profile", "me"],
@@ -407,43 +413,94 @@ export function MyProfileSettings() {
           <form onSubmit={handlePasswordSubmit} className="space-y-5 pt-6">
             <label className="block text-sm font-medium text-slate-700">
               Текущий пароль
-              <input
-                type="password"
-                autoComplete="current-password"
-                className={inputClass}
-                value={currentPassword}
-                required
-                onChange={(event) => setCurrentPassword(event.target.value)}
-              />
+              <div className="relative mt-1.5">
+                <input
+                  type={showCurrentPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  className={`${inputClass} pr-11`}
+                  value={currentPassword}
+                  required
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowCurrentPassword((previous) => !previous)
+                  }
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 transition hover:text-[#457B9D]"
+                  aria-label={
+                    showCurrentPassword ? "Скрыть пароль" : "Показать пароль"
+                  }
+                >
+                  {showCurrentPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
             </label>
 
             <div className="grid gap-5 sm:grid-cols-2">
               <label className="block text-sm font-medium text-slate-700">
                 Новый пароль
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  className={inputClass}
-                  value={newPassword}
-                  required
-                  minLength={8}
-                  maxLength={100}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    className={`${inputClass} pr-11`}
+                    value={newPassword}
+                    required
+                    minLength={8}
+                    maxLength={100}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((previous) => !previous)}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 transition hover:text-[#457B9D]"
+                    aria-label={
+                      showNewPassword ? "Скрыть пароль" : "Показать пароль"
+                    }
+                  >
+                    {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </label>
 
               <label className="block text-sm font-medium text-slate-700">
                 Подтверждение нового пароля
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  className={inputClass}
-                  value={confirmPassword}
-                  required
-                  minLength={8}
-                  maxLength={100}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    className={`${inputClass} pr-11`}
+                    value={confirmPassword}
+                    required
+                    minLength={8}
+                    maxLength={100}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowConfirmPassword((previous) => !previous)
+                    }
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 transition hover:text-[#457B9D]"
+                    aria-label={
+                      showConfirmPassword ? "Скрыть пароль" : "Показать пароль"
+                    }
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <Eye size={18} />
+                    )}
+                  </button>
+                </div>
               </label>
             </div>
 
@@ -455,6 +512,9 @@ export function MyProfileSettings() {
                   setNewPassword("");
                   setConfirmPassword("");
                   setIsChangingPassword(false);
+                  setShowCurrentPassword(false);
+                  setShowNewPassword(false);
+                  setShowConfirmPassword(false);
                 }}
                 disabled={changePasswordMutation.isPending}
                 className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
