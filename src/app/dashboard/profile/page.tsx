@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  UserRound,
   Save,
   LoaderCircle,
   Pencil,
+  UserRound,
+  ClipboardList,
+  KeyRound,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
 
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
@@ -88,20 +89,6 @@ type FieldValue = string | boolean | number[];
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20";
 
-const roleLabels: Record<string, string> = {
-  REGION_ADMIN: "Администратор региона",
-  MSU_ADMIN: "Администратор МСУ",
-  OO_ADMIN: "Администратор образовательной организации",
-  MENTOR: "Наставник",
-  MENTEE: "Наставляемый",
-};
-
-const statusLabels: Record<string, string> = {
-  PENDING: "Ожидает подтверждения",
-  ACCEPTED: "Подтверждена",
-  REJECTED: "Отклонена",
-};
-
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     return error.message;
@@ -166,10 +153,6 @@ export default function ProfilePage() {
   });
 
   const fields = profileQuery.data ?? [];
-
-  const fullName = user
-    ? [user.lastName, user.firstName, user.middleName].filter(Boolean).join(" ")
-    : "";
 
   // Инициализируем форму значениями, полученными с сервера.
   const initializedUserId = useRef<number | null>(null);
@@ -381,12 +364,12 @@ export default function ProfilePage() {
             </div>
 
             {profileQuery.isSuccess && fields.length > 0 && (
-              <div className="flex justify-end pt-5">
+              <div className="flex justify-end pt-4">
                 {!isEditingForm && (
                   <button
                     type="button"
                     onClick={() => setIsEditingForm(true)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto"
                   >
                     <Pencil size={16} />
                     Редактировать анкету
