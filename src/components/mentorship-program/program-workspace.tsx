@@ -445,11 +445,13 @@ function TaskCard({
   programId,
   isMentor,
   isMentee,
+  programStatus,
 }: {
   task: ProgramTask;
   programId: number;
   isMentor: boolean;
   isMentee: boolean;
+  programStatus: MentorshipProgram["status"];
 }) {
   const [editing, setEditing] = useState(false);
   const [actualResult, setActualResult] = useState(task.actualResult ?? "");
@@ -465,10 +467,12 @@ function TaskCard({
   const reviewMutation = useReviewProgramTask();
 
   const canEditResult =
+    programStatus === "IN_PROGRESS" &&
     isMentee &&
     ["PLANNED", "IN_PROGRESS", "REVISION_REQUIRED"].includes(task.status);
 
-  const canReview = isMentor && task.status === "SUBMITTED";
+  const canReview =
+    programStatus === "IN_PROGRESS" && isMentor && task.status === "SUBMITTED";
 
   const [editForm, setEditForm] = useState({
     stageId: task.stageId,
@@ -487,6 +491,7 @@ function TaskCard({
   const updateMutation = useUpdateProgramTask();
 
   const canEditTask =
+    programStatus === "IN_PROGRESS" &&
     isMentor &&
     ["PLANNED", "IN_PROGRESS", "REVISION_REQUIRED"].includes(task.status);
 
@@ -1408,6 +1413,7 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
                           programId={program.id}
                           isMentor={isMentor}
                           isMentee={isMentee}
+                          programStatus={program.status}
                         />
                       ))}
                     </div>
