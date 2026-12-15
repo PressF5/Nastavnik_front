@@ -85,10 +85,55 @@ export default function NotificationsPage() {
         return;
       }
 
-      const query = target.taskId ? `?taskId=${target.taskId}` : "";
+      const params = new URLSearchParams();
+
+      switch (target.targetType) {
+        case "TASK":
+          if (target.taskId) {
+            params.set("taskId", String(target.taskId));
+          }
+          break;
+
+        case "DEFICIT":
+          if (target.relatedEntityId) {
+            params.set("deficitId", String(target.relatedEntityId));
+          }
+          break;
+
+        case "PROGRAM_EVENT":
+          if (target.relatedEntityId) {
+            params.set("programEventId", String(target.relatedEntityId));
+          }
+          break;
+
+        case "TASK_MATERIAL":
+          if (target.taskId) {
+            params.set("taskId", String(target.taskId));
+          }
+          if (target.relatedEntityId) {
+            params.set("materialId", String(target.relatedEntityId));
+          }
+          break;
+
+        case "TASK_EVENT":
+          if (target.taskId) {
+            params.set("taskId", String(target.taskId));
+          }
+          if (target.relatedEntityId) {
+            params.set("taskEventId", String(target.relatedEntityId));
+          }
+          break;
+
+        case "PROGRAM":
+          break;
+      }
+
+      const query = params.toString();
 
       router.push(
-        `/dashboard/mentorships/${target.mentorshipId}/program${query}`,
+        `/dashboard/mentorships/${target.mentorshipId}/program${
+          query ? `?${query}` : ""
+        }`,
       );
     } catch (error) {
       toast.error(

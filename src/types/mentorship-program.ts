@@ -393,7 +393,14 @@ export type NotificationTarget = {
   notificationId: number;
   relatedEntityType: string | null;
   relatedEntityId: number | null;
-  targetType: "PROGRAM" | "TASK" | "NONE";
+  targetType:
+    | "PROGRAM"
+    | "TASK"
+    | "DEFICIT"
+    | "PROGRAM_EVENT"
+    | "TASK_MATERIAL"
+    | "TASK_EVENT"
+    | "NONE";
   programId: number | null;
   mentorshipId: number | null;
   taskId: number | null;
