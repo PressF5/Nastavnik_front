@@ -72,24 +72,75 @@ const historyEntityNames: Record<string, string> = {
 };
 
 const historyFieldNames: Record<string, string> = {
+  id: "Идентификатор",
   title: "Название",
   goal: "Цель",
   description: "Описание",
   directions: "Направления работы",
+  direction: "Направление",
   mentorActivities: "Деятельность наставника",
   menteeActivities: "Деятельность наставляемого",
+  mentorActivity: "Действия наставника",
+  menteeActivity: "Действия наставляемого",
   expectedResults: "Ожидаемые результаты",
+  expectedResult: "Ожидаемый результат",
   startDate: "Дата начала",
   endDate: "Дата окончания",
+  dueDate: "Срок выполнения",
   status: "Статус",
   actualResult: "Фактический результат",
   executionDescription: "Описание выполнения",
   diagnosticResult: "Результат диагностики",
   targetResult: "Целевой результат",
   priority: "Приоритет",
+  reviewComment: "Комментарий наставника",
+  completionType: "Тип завершения",
+  completionReason: "Причина завершения",
+  finalConclusion: "Итоговое заключение",
+  completedAt: "Дата завершения",
+  stageId: "Идентификатор этапа",
+  stageType: "Тип этапа",
+  deficits: "Связанные профессиональные дефициты",
+  eventId: "Идентификатор мероприятия",
+  eventName: "Название мероприятия",
+  participationResult: "Результат участия",
+  notes: "Примечания",
+  taskId: "Идентификатор задачи",
+  taskTitle: "Название задачи",
+  programEventId: "Идентификатор мероприятия в ППН",
+  url: "Ссылка",
+  materialType: "Тип материала",
+  sortOrder: "Порядок отображения",
 };
 
-function formatHistoryValue(value: unknown): string {
+const historyEnumValueNames: Record<string, string> = {
+  DRAFT: "Черновик",
+  PENDING_MENTEE_APPROVAL: "Ожидает согласования наставляемым",
+  REVISION_REQUIRED: "На доработке",
+  IN_PROGRESS: "В реализации",
+  COMPLETED: "Завершена",
+
+  PLANNED: "Запланирована",
+  SUBMITTED: "Отправлена на проверку",
+
+  PENDING_REVIEW: "Ожидает проверки",
+  APPROVED: "Согласован",
+  REJECTED: "Отклонён",
+
+  ADAPTATION: "Адаптационный этап",
+  MAIN: "Основной этап",
+  CONTROL_EVALUATION: "Контрольно-оценочный этап",
+
+  REFERENCE: "Методический материал",
+  WORK_RESULT: "Результат работы",
+
+  SUCCESSFUL: "Успешное завершение",
+  EARLY_TERMINATION: "Досрочное завершение",
+
+  REVISION_REQUESTED: "Возвращено на доработку",
+};
+
+function formatHistoryValue(value: unknown, key?: string): string {
   if (value === null || value === undefined) {
     return "Не указано";
   }
@@ -98,15 +149,39 @@ function formatHistoryValue(value: unknown): string {
     return value ? "Да" : "Нет";
   }
 
-  if (typeof value === "string" || typeof value === "number") {
+  if (typeof value === "string") {
+    return historyEnumValueNames[value] ?? value;
+  }
+
+  if (typeof value === "number") {
     return String(value);
   }
 
   if (Array.isArray(value)) {
-    return value.map(formatHistoryValue).join(", ");
+    if (value.length === 0) {
+      return "Нет данных";
+    }
+
+    return value.map((item) => formatHistoryValue(item)).join("; ");
   }
 
-  return JSON.stringify(value);
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+
+    if (entries.length === 0) {
+      return "Нет данных";
+    }
+
+    return entries
+      .map(([nestedKey, nestedValue]) => {
+        const label = historyFieldNames[nestedKey] ?? nestedKey;
+
+        return `${label}: ${formatHistoryValue(nestedValue, nestedKey)}`;
+      })
+      .join("; ");
+  }
+
+  return String(value);
 }
 
 function getHistoryChanges(
@@ -829,14 +904,20 @@ export default function MentorshipProgramPage() {
                               {item.action !== "CREATED" && (
                                 <p className="mt-1 text-sm text-slate-500 whitespace-pre-wrap wrap-break-words">
                                   <span className="font-medium">Было:</span>{" "}
-                                  {formatHistoryValue(change.oldValue)}
+                                  {formatHistoryValue(
+                                    change.oldValue,
+                                    change.key,
+                                  )}
                                 </p>
                               )}
 
                               {item.action !== "DELETED" && (
                                 <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap wrap-break-words">
                                   <span className="font-medium">Стало:</span>{" "}
-                                  {formatHistoryValue(change.newValue)}
+                                  {formatHistoryValue(
+                                    change.newValue,
+                                    change.key,
+                                  )}
                                 </p>
                               )}
                             </div>
