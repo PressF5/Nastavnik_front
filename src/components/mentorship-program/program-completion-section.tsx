@@ -87,18 +87,16 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
 
-        link.href = url;
-        link.download = `PPN-${program.id}.pdf`;
+        try {
+          link.href = url;
+          link.download = `PPN-${program.id}.pdf`;
 
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        window.setTimeout(() => {
+          document.body.appendChild(link);
+          link.click();
+        } finally {
+          link.remove();
           URL.revokeObjectURL(url);
-        }, 1000);
-
-        URL.revokeObjectURL(url);
+        }
 
         toast.success("PDF сформирован.");
       },
