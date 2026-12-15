@@ -10,6 +10,7 @@ import {
   useNotifications,
   useMarkNotificationAsRead,
   useMarkAllNotificationsAsRead,
+  useUnreadNotificationCount,
 } from "@/hooks/use-notifications";
 import { notificationApi } from "@/lib/mentorship-program-api";
 
@@ -43,6 +44,9 @@ export default function NotificationsPage() {
   const notifications = notificationsQuery.data?.content ?? [];
   const totalPages = notificationsQuery.data?.totalPages ?? 0;
   const totalElements = notificationsQuery.data?.totalElements ?? 0;
+
+  const unreadCountQuery = useUnreadNotificationCount();
+  const unreadCount = unreadCountQuery.data?.count ?? 0;
 
   async function openNotification(notificationId: number, isRead: boolean) {
     if (openingId !== null) return;
@@ -103,7 +107,7 @@ export default function NotificationsPage() {
             disabled={
               markAllMutation.isPending ||
               notifications.length === 0 ||
-              !notifications.some((item) => !item.read)
+              unreadCount === 0
             }
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
