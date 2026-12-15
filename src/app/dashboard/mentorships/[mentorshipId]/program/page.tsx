@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Check, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -88,6 +88,24 @@ const historyEntityNames: Record<string, string> = {
   EVENT: "Мероприятие",
   TASK_EVENT: "Мероприятие задачи",
   PROGRAM_EVENT: "Мероприятие программы",
+};
+
+const historyActionNames: Record<string, string> = {
+  CREATED: "Создание",
+  UPDATED: "Изменение",
+  DELETED: "Удаление",
+};
+
+const historyFilterEntityNames: Record<string, string> = {
+  ALL: "Все объекты",
+  PROGRAM: "Программа",
+  STAGE: "Этапы",
+  TASK: "Задачи",
+  DEFICIT: "Профессиональные дефициты",
+  TASK_MATERIAL: "Материалы задач",
+  EVENT: "Мероприятия",
+  PROGRAM_EVENT: "Мероприятия ППН",
+  TASK_EVENT: "Связи мероприятий с задачами",
 };
 
 const historyFieldNames: Record<string, string> = {
@@ -265,6 +283,20 @@ function getHistoryEntityTitle(item: ProgramChangeHistory): string | null {
   }
 }
 
+function getHistorySearchText(item: ProgramChangeHistory): string {
+  const values = [
+    item.changedBy,
+    item.entityType,
+    item.action,
+    String(item.entityId),
+    getHistoryEntityTitle(item) ?? "",
+    formatHistoryValue(item.oldValues),
+    formatHistoryValue(item.newValues),
+  ];
+
+  return values.join(" ").toLocaleLowerCase("ru-RU");
+}
+
 export default function MentorshipProgramPage() {
   const params = useParams<{ mentorshipId: string }>();
   const router = useRouter();
@@ -295,7 +327,88 @@ export default function MentorshipProgramPage() {
 
   const [reviewComment, setReviewComment] = useState("");
 
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyActionFilter, setHistoryActionFilter] = useState("ALL");
+  const [historyEntityFilter, setHistoryEntityFilter] = useState("ALL");
+  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Set<number>>(
+    new Set(),
+  );
+
   const program = programQuery.data;
+
+  const historyEntries = historyQuery.data ?? [];
+
+  const historyStats = useMemo(
+    () => ({
+      total: historyEntries.length,
+      created: historyEntries.filter((item) => item.action === "CREATED")
+        .length,
+      updated: historyEntries.filter((item) => item.action === "UPDATED")
+        .length,
+      deleted: historyEntries.filter((item) => item.action === "DELETED")
+        .length,
+    }),
+    [historyEntries],
+  );
+
+  const filteredHistory = useMemo(() => {
+    const normalizedSearch = historySearch.trim().toLocaleLowerCase("ru-RU");
+
+    return [...historyEntries]
+      .filter((item) => {
+        if (
+          historyActionFilter !== "ALL" &&
+          item.action !== historyActionFilter
+        ) {
+          return false;
+        }
+
+        if (
+          historyEntityFilter !== "ALL" &&
+          item.entityType !== historyEntityFilter
+        ) {
+          return false;
+        }
+
+        if (
+          normalizedSearch &&
+          !getHistorySearchText(item).includes(normalizedSearch)
+        ) {
+          return false;
+        }
+
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+  }, [historyEntries, historySearch, historyActionFilter, historyEntityFilter]);
+
+  const hasHistoryFilters =
+    historySearch.trim() !== "" ||
+    historyActionFilter !== "ALL" ||
+    historyEntityFilter !== "ALL";
+
+  function resetHistoryFilters() {
+    setHistorySearch("");
+    setHistoryActionFilter("ALL");
+    setHistoryEntityFilter("ALL");
+  }
+
+  function toggleHistoryEntry(id: number) {
+    setExpandedHistoryIds((current) => {
+      const next = new Set(current);
+
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!program || initializedProgramId === program.id) return;
@@ -899,104 +1012,314 @@ export default function MentorshipProgramPage() {
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-lg font-semibold text-[#1D3557]">
-              История изменений программы
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-[#1D3557]">
+                  История изменений программы
+                </h2>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  Журнал действий участников программы профессионального
+                  наставничества.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void historyQuery.refetch()}
+                disabled={historyQuery.isFetching}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {historyQuery.isFetching ? "Обновление..." : "Обновить"}
+              </button>
+            </div>
 
             {historyQuery.isPending ? (
-              <p className="mt-3 text-sm text-slate-500">
+              <p className="mt-4 text-sm text-slate-500">
                 Загружаем историю изменений...
               </p>
             ) : historyQuery.isError ? (
-              <div className="mt-3 space-y-2">
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
                 <p className="text-sm text-red-700">
                   Не удалось загрузить историю изменений.
                 </p>
+
                 <button
                   type="button"
                   onClick={() => void historyQuery.refetch()}
-                  className="text-sm font-medium text-[#457B9D]"
+                  className="mt-2 text-sm font-medium text-red-800 underline"
                 >
                   Повторить загрузку
                 </button>
               </div>
-            ) : historyQuery.data?.length ? (
-              <div className="mt-4 space-y-3">
-                {historyQuery.data.map((item) => {
-                  const changes = getHistoryChanges(
-                    item.oldValues,
-                    item.newValues,
-                  );
+            ) : (
+              <>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-lg bg-slate-50 p-3">
+                    <p className="text-xs text-slate-500">Всего записей</p>
+                    <p className="mt-1 text-2xl font-semibold text-[#1D3557] tabular-nums">
+                      {historyStats.total}
+                    </p>
+                  </div>
 
-                  const entityTitle = getHistoryEntityTitle(item);
+                  <div className="rounded-lg bg-emerald-50 p-3">
+                    <p className="text-xs text-emerald-700">Создано</p>
+                    <p className="mt-1 text-2xl font-semibold text-emerald-800 tabular-nums">
+                      {historyStats.created}
+                    </p>
+                  </div>
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border border-slate-200 p-4"
+                  <div className="rounded-lg bg-blue-50 p-3">
+                    <p className="text-xs text-blue-700">Изменено</p>
+                    <p className="mt-1 text-2xl font-semibold text-blue-800 tabular-nums">
+                      {historyStats.updated}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg bg-red-50 p-3">
+                    <p className="text-xs text-red-700">Удалено</p>
+                    <p className="mt-1 text-2xl font-semibold text-red-800 tabular-nums">
+                      {historyStats.deleted}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-3 rounded-lg border border-slate-200 p-4">
+                  <div>
+                    <label
+                      htmlFor="history-search"
+                      className="mb-1 block text-sm font-medium text-slate-700"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-medium text-slate-800">
-                          {item.changedBy}
-                        </p>
+                      Поиск по истории
+                    </label>
 
-                        <span className="text-xs text-slate-400">
-                          {formatDateTime(item.createdAt)}
-                        </span>
-                      </div>
+                    <input
+                      id="history-search"
+                      type="search"
+                      value={historySearch}
+                      onChange={(event) => setHistorySearch(event.target.value)}
+                      placeholder="Название, автор или содержание изменения..."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20"
+                    />
+                  </div>
 
-                      <p className="mt-2 text-sm font-medium text-slate-700">
-                        {item.action === "CREATED"
-                          ? "Создание"
-                          : item.action === "UPDATED"
-                            ? "Изменение"
-                            : "Удаление"}
-                        {" · "}
-                        {historyEntityNames[item.entityType] ?? item.entityType}
-                        {entityTitle
-                          ? `: ${entityTitle}`
-                          : ` №${item.entityId}`}
-                      </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="history-action-filter"
+                        className="mb-1 block text-sm font-medium text-slate-700"
+                      >
+                        Действие
+                      </label>
 
-                      {changes.length > 0 && (
-                        <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
-                          {changes.map((change) => (
-                            <div key={change.key}>
-                              <p className="text-sm font-medium text-slate-700">
-                                {change.label}
+                      <select
+                        id="history-action-filter"
+                        value={historyActionFilter}
+                        onChange={(event) =>
+                          setHistoryActionFilter(event.target.value)
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="ALL">Все действия</option>
+                        <option value="CREATED">Создание</option>
+                        <option value="UPDATED">Изменение</option>
+                        <option value="DELETED">Удаление</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="history-entity-filter"
+                        className="mb-1 block text-sm font-medium text-slate-700"
+                      >
+                        Объект
+                      </label>
+
+                      <select
+                        id="history-entity-filter"
+                        value={historyEntityFilter}
+                        onChange={(event) =>
+                          setHistoryEntityFilter(event.target.value)
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        {Object.entries(historyFilterEntityNames).map(
+                          ([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-slate-500">
+                      Найдено записей:{" "}
+                      <span className="font-semibold text-slate-700">
+                        {filteredHistory.length}
+                      </span>
+                    </p>
+
+                    {hasHistoryFilters && (
+                      <button
+                        type="button"
+                        onClick={resetHistoryFilters}
+                        className="text-sm font-medium text-[#457B9D] hover:underline"
+                      >
+                        Сбросить фильтры
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {filteredHistory.length > 0 ? (
+                  <div className="mt-4 space-y-3">
+                    {filteredHistory.map((item) => {
+                      const changes = getHistoryChanges(
+                        item.oldValues,
+                        item.newValues,
+                      );
+
+                      const entityTitle = getHistoryEntityTitle(item);
+                      const isExpanded = expandedHistoryIds.has(item.id);
+
+                      const actionColor =
+                        item.action === "CREATED"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : item.action === "DELETED"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-blue-100 text-blue-800";
+
+                      return (
+                        <article
+                          key={item.id}
+                          className="overflow-hidden rounded-lg border border-slate-200"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleHistoryEntry(item.id)}
+                            aria-expanded={isExpanded}
+                            className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-slate-50"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`rounded-full px-2.5 py-1 text-xs font-medium ${actionColor}`}
+                                >
+                                  {historyActionNames[item.action] ??
+                                    item.action}
+                                </span>
+
+                                <span className="text-xs text-slate-500">
+                                  {historyEntityNames[item.entityType] ??
+                                    item.entityType}
+                                </span>
+                              </div>
+
+                              <p className="mt-2 wrap-break-word text-sm font-medium text-slate-800">
+                                {entityTitle ?? `Объект №${item.entityId}`}
                               </p>
 
-                              {item.action !== "CREATED" && (
-                                <p className="mt-1 text-sm text-slate-500 whitespace-pre-wrap wrap-break-word">
-                                  <span className="font-medium">Было:</span>{" "}
-                                  {formatHistoryValue(change.oldValue)}
-                                </p>
-                              )}
+                              <p className="mt-1 text-xs text-slate-500">
+                                {item.changedBy}
+                              </p>
+                            </div>
 
-                              {item.action !== "DELETED" && (
-                                <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap wrap-break-word">
-                                  <span className="font-medium">Стало:</span>{" "}
-                                  {formatHistoryValue(change.newValue)}
+                            <div className="flex shrink-0 items-center gap-3">
+                              <span className="text-xs text-slate-400">
+                                {formatDateTime(item.createdAt)}
+                              </span>
+
+                              <span className="text-slate-400">
+                                {isExpanded ? "−" : "+"}
+                              </span>
+                            </div>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4">
+                              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
+                                <span>Идентификатор записи: {item.id}</span>
+                                <span>
+                                  Идентификатор объекта: {item.entityId}
+                                </span>
+                                <span>Автор: {item.changedBy}</span>
+                              </div>
+
+                              {changes.length > 0 ? (
+                                <div className="space-y-3">
+                                  {changes.map((change) => (
+                                    <div
+                                      key={change.key}
+                                      className="rounded-lg border border-slate-200 bg-white p-3"
+                                    >
+                                      <p className="text-sm font-semibold text-slate-800">
+                                        {change.label}
+                                      </p>
+
+                                      {item.action !== "CREATED" && (
+                                        <div className="mt-2">
+                                          <p className="text-xs font-medium text-slate-500">
+                                            Было
+                                          </p>
+
+                                          <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm text-slate-600">
+                                            {formatHistoryValue(
+                                              change.oldValue,
+                                            )}
+                                          </p>
+                                        </div>
+                                      )}
+
+                                      {item.action !== "DELETED" && (
+                                        <div className="mt-2">
+                                          <p className="text-xs font-medium text-slate-500">
+                                            Стало
+                                          </p>
+
+                                          <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm text-slate-800">
+                                            {formatHistoryValue(
+                                              change.newValue,
+                                            )}
+                                          </p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-sm text-slate-500">
+                                  Подробности изменения отсутствуют.
                                 </p>
                               )}
                             </div>
-                          ))}
-                        </div>
-                      )}
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-6 text-center">
+                    <p className="text-sm font-medium text-slate-700">
+                      {hasHistoryFilters
+                        ? "По заданным условиям ничего не найдено."
+                        : "История изменений пока пуста."}
+                    </p>
 
-                      {changes.length === 0 && (
-                        <p className="mt-2 text-sm text-slate-500">
-                          Подробности изменения отсутствуют.
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-slate-500">
-                История изменений пока пуста.
-              </p>
+                    {hasHistoryFilters && (
+                      <button
+                        type="button"
+                        onClick={resetHistoryFilters}
+                        className="mt-2 text-sm font-medium text-[#457B9D] hover:underline"
+                      >
+                        Сбросить фильтры
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </section>
         </>
