@@ -14,6 +14,8 @@ import {
   useUpdateProgramTaskResult,
   useSubmitProgramTask,
   useReviewProgramTask,
+  useProgramTaskComments,
+  useCreateProgramTaskComment,
 } from "@/hooks/use-mentorship-program";
 
 import type {
@@ -440,6 +442,127 @@ function DeficitCard({
   );
 }
 
+function TaskComments({
+  programId,
+  taskId,
+  programStatus,
+}: {
+  programId: number;
+  taskId: number;
+  programStatus: MentorshipProgram["status"];
+}) {
+  const [content, setContent] = useState("");
+
+  const commentsQuery = useProgramTaskComments(programId, taskId);
+  const createMutation = useCreateProgramTaskComment();
+
+  const canComment = programStatus !== "COMPLETED";
+
+  function submitComment(event: { preventDefault: () => void }) {
+    event.preventDefault();
+
+    const trimmedContent = content.trim();
+
+    if (!trimmedContent) {
+      toast.error("Введите текст комментария.");
+      return;
+    }
+
+    createMutation.mutate(
+      {
+        programId,
+        taskId,
+        request: {
+          content: trimmedContent,
+        },
+      },
+      {
+        onSuccess: () => {
+          setContent("");
+          toast.success("Комментарий добавлен.");
+        },
+        onError: (error) => {
+          toast.error(error.message);
+        },
+      },
+    );
+  }
+
+  return (
+    <section className="mt-5 border-t border-slate-100 pt-4">
+      <h5 className="font-medium text-slate-800">Обсуждение задачи</h5>
+
+      {commentsQuery.isPending ? (
+        <p className="mt-3 text-sm text-slate-500">Загружаем комментарии...</p>
+      ) : commentsQuery.isError ? (
+        <p className="mt-3 text-sm text-red-600">
+          Не удалось загрузить комментарии.
+        </p>
+      ) : commentsQuery.data?.length ? (
+        <div className="mt-3 space-y-3">
+          {commentsQuery.data.map((comment) => (
+            <article key={comment.id} className="rounded-lg bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-slate-800">
+                  {comment.authorName}
+                </p>
+
+                <time
+                  dateTime={comment.createdAt}
+                  className="text-xs text-slate-400"
+                >
+                  {new Date(comment.createdAt).toLocaleString("ru-RU")}
+                </time>
+              </div>
+
+              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
+                {comment.content}
+              </p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-slate-500">Комментариев пока нет.</p>
+      )}
+
+      {canComment ? (
+        <form onSubmit={submitComment} className="mt-4 space-y-3">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">
+              Новый комментарий
+            </span>
+
+            <textarea
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              rows={3}
+              maxLength={5000}
+              placeholder="Введите комментарий..."
+              className={inputClass}
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-400">{content.length}/5000</p>
+
+            <button
+              type="submit"
+              disabled={createMutation.isPending || !content.trim()}
+              className={`${buttonClass} bg-[#1D3557] text-white`}
+            >
+              Добавить комментарий
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="mt-3 text-sm text-slate-500">
+          ППН завершена. Добавление комментариев недоступно.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function TaskCard({
   task,
   programId,
@@ -623,29 +746,28 @@ function TaskCard({
         />
       </div>
 
-      <label className="block text-sm font-medium text-slate-700">
-        Этап программы
-        <select
-          value={editForm.stageId}
-          onChange={(event) =>
-            setEditForm((current) => ({
-              ...current,
-              stageId: Number(event.target.value),
-            }))
-          }
-          className={inputClass}
-          required
-        >
-          {stages.map((stage, index) => (
-            <option key={stage.id} value={stage.id}>
-              {index + 1}. {stage.title}
-            </option>
-          ))}
-        </select>
-      </label>
-
       {editing ? (
         <div className="mt-4 space-y-3">
+          <label className="block text-sm font-medium text-slate-700">
+            Этап программы
+            <select
+              value={editForm.stageId}
+              onChange={(event) =>
+                setEditForm((current) => ({
+                  ...current,
+                  stageId: Number(event.target.value),
+                }))
+              }
+              className={inputClass}
+              required
+            >
+              {stages.map((stage, index) => (
+                <option key={stage.id} value={stage.id}>
+                  {index + 1}. {stage.title}
+                </option>
+              ))}
+            </select>
+          </label>
           <Field
             label="Название"
             value={editForm.title}
@@ -945,6 +1067,11 @@ function TaskCard({
           </button>
         </div>
       )}
+      <TaskComments
+        programId={programId}
+        taskId={task.id}
+        programStatus={programStatus}
+      />
     </article>
   );
 }
