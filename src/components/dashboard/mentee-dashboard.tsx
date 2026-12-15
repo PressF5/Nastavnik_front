@@ -535,32 +535,45 @@ export function MenteeDashboard() {
                     </p>
                   </div>
                 </div>
+
                 <div className="border-t border-slate-100 p-5 sm:px-6">
-                  <button
-                    type="button"
-                    onClick={() => setShowMentorProfile(true)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#1D3557] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#27476f]"
+                  <div
+                    className={
+                      mentorshipQuery.data.status === "ACCEPTED"
+                        ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                        : "grid grid-cols-1"
+                    }
                   >
-                    <UserRound size={17} />
-                    Посмотреть анкету наставника
-                  </button>
-                  {mentorshipQuery.data?.status === "ACCEPTED" && (
                     <button
                       type="button"
-                      onClick={() => {
-                        const mentorship = mentorshipQuery.data;
+                      onClick={() => setShowMentorProfile(true)}
+                      className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-lg bg-[#1D3557] px-4 py-3 text-center text-sm font-medium text-white transition hover:bg-[#27476f]"
+                    >
+                      <UserRound size={17} className="shrink-0" />
+                      <span>Посмотреть анкету наставника</span>
+                    </button>
 
-                        if (mentorship) {
+                    {mentorshipQuery.data?.status === "ACCEPTED" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const mentorship = mentorshipQuery.data;
+
+                          if (!mentorship || mentorship.status !== "ACCEPTED") {
+                            return;
+                          }
+
                           router.push(
                             `/dashboard/mentorships/${mentorship.id}/program`,
                           );
-                        }
-                      }}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#457B9D]/30 bg-[#457B9D]/5 px-4 py-2.5 text-sm font-medium text-[#1D3557] transition hover:bg-[#457B9D]/10"
-                    >
-                      Открыть программу ППН
-                    </button>
-                  )}
+                        }}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-lg border border-[#457B9D]/30 bg-[#457B9D]/5 px-4 py-3 text-center text-sm font-medium text-[#1D3557] transition hover:bg-[#457B9D]/10"
+                      >
+                        <CalendarDays size={17} className="shrink-0" />
+                        <span>Открыть программу ППН</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </article>
             )}
