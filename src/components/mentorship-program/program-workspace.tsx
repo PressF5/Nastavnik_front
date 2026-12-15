@@ -40,7 +40,6 @@ import type {
   ProfessionalDeficitReviewDecision,
   ProgramTaskMaterial,
   ProgramEvent,
-  ProgramEventDetails,
   ProgramTaskEvent,
 } from "@/types/mentorship-program";
 
@@ -979,6 +978,650 @@ function TaskComments({
   );
 }
 
+const eventLevelNames: Record<string, string> = {
+  FEDERAL: "Федеральное",
+  REGIONAL: "Региональное",
+  MUNICIPAL: "Муниципальное",
+};
+
+const eventFormatNames: Record<string, string> = {
+  ONLINE: "Онлайн",
+  OFFLINE: "Очно",
+  HYBRID: "Смешанный формат",
+};
+
+function formatEventDate(value: string) {
+  return new Date(value).toLocaleString("ru-RU", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+}
+
+function ProgramEventsSection({
+  programId,
+  programStatus,
+  isMentor,
+}: {
+  programId: number;
+  programStatus: MentorshipProgram["status"];
+  isMentor: boolean;
+}) {
+  const [selectedEventId, setSelectedEventId] = useState("");
+  const [editingEventId, setEditingEventId] = useState<number | null>(null);
+  const [deletingEventId, setDeletingEventId] = useState<number | null>(null);
+  const [participationResult, setParticipationResult] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const eventsQuery = useProgramEvents(programId);
+
+  const availableEventsQuery = useAvailableProgramEvents(
+    programId,
+    isMentor && programStatus === "IN_PROGRESS",
+  );
+
+  const addMutation = useAddProgramEvent();
+  const updateMutation = useUpdateProgramEvent();
+  const deleteMutation = useDeleteProgramEvent();
+
+  const canManage = isMentor && programStatus === "IN_PROGRESS";
+  const events = eventsQuery.data ?? [];
+  const availableEvents = availableEventsQuery.data ?? [];
+
+  function addEvent() {
+    const eventId = Number(selectedEventId);
+
+    if (!eventId) {
+      toast.error("Выберите мероприятие.");
+      return;
+    }
+
+    addMutation.mutate(
+      {
+        programId,
+        request: { eventId },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Мероприятие добавлено в ППН.");
+          setSelectedEventId("");
+        },
+        onError: (error) => toast.error(error.message),
+      },
+    );
+  }
+
+  function startEditing(event: ProgramEvent) {
+    setEditingEventId(event.id);
+    setParticipationResult(event.participationResult ?? "");
+    setNotes(event.notes ?? "");
+    setDeletingEventId(null);
+  }
+
+  function cancelEditing() {
+    setEditingEventId(null);
+    setParticipationResult("");
+    setNotes("");
+  }
+
+  function saveEvent(eventId: number) {
+    updateMutation.mutate(
+      {
+        programId,
+        programEventId: eventId,
+        request: {
+          participationResult: participationResult.trim() || null,
+          notes: notes.trim() || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Информация о мероприятии обновлена.");
+          cancelEditing();
+        },
+        onError: (error) => toast.error(error.message),
+      },
+    );
+  }
+
+  function deleteEvent(eventId: number) {
+    deleteMutation.mutate(
+      {
+        programId,
+        programEventId: eventId,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Мероприятие удалено из ППН.");
+          setDeletingEventId(null);
+        },
+        onError: (error) => {
+          toast.error(error.message);
+          setDeletingEventId(null);
+        },
+      },
+    );
+  }
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-xl font-semibold text-[#1D3557]">
+          Мероприятия ППН
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Мероприятия, используемые для профессионального развития участников
+          пары.
+        </p>
+      </div>
+
+      {canManage && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <h3 className="font-medium text-slate-800">Добавить мероприятие</h3>
+
+          {availableEventsQuery.isPending ? (
+            <p className="mt-3 text-sm text-slate-500">
+              Загружаем доступные мероприятия...
+            </p>
+          ) : availableEventsQuery.isError ? (
+            <p className="mt-3 text-sm text-red-600">
+              Не удалось загрузить доступные мероприятия.
+            </p>
+          ) : availableEvents.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">
+              Нет доступных мероприятий для этой пары и учебного года.
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <select
+                value={selectedEventId}
+                onChange={(event) => setSelectedEventId(event.target.value)}
+                className={inputClass}
+              >
+                <option value="">Выберите мероприятие</option>
+                {availableEvents.map((event) => (
+                  <option key={event.id} value={event.id}>
+                    {event.name} — {formatEventDate(event.startAt)}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={addEvent}
+                disabled={!selectedEventId || addMutation.isPending}
+                className={`${buttonClass} shrink-0 bg-[#1D3557] text-white`}
+              >
+                Добавить в ППН
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {eventsQuery.isPending ? (
+        <p className="text-sm text-slate-500">Загружаем мероприятия ППН...</p>
+      ) : eventsQuery.isError ? (
+        <p className="text-sm text-red-600">
+          Не удалось загрузить мероприятия ППН.
+        </p>
+      ) : events.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+          В программу пока не добавлены мероприятия.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {events.map((programEvent) => {
+            const event = programEvent.event;
+            const isEditing = editingEventId === programEvent.id;
+            const isDeleting = deletingEventId === programEvent.id;
+
+            return (
+              <article
+                key={programEvent.id}
+                className="rounded-xl border border-slate-200 bg-white p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-[#1D3557]">
+                      {event.name}
+                    </h3>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      {eventLevelNames[event.level] ?? event.level}
+                      {" · "}
+                      {eventFormatNames[event.format] ?? event.format}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${
+                      event.active
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {event.active ? "Активно" : "Неактивно"}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <p className="font-medium text-slate-700">Начало</p>
+                    <p className="mt-1 text-slate-600">
+                      {formatEventDate(event.startAt)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="font-medium text-slate-700">Окончание</p>
+                    <p className="mt-1 text-slate-600">
+                      {formatEventDate(event.endAt)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="font-medium text-slate-700">Организатор</p>
+                    <p className="mt-1 text-slate-600">
+                      {event.organizerOrganizationName || "Не указан"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="font-medium text-slate-700">
+                      Ответственное лицо
+                    </p>
+                    <p className="mt-1 text-slate-600">
+                      {event.organizerPersonName || "Не указано"}
+                    </p>
+                  </div>
+                </div>
+
+                {event.description && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium text-slate-700">
+                      Описание
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">
+                      {event.description}
+                    </p>
+                  </div>
+                )}
+
+                {event.location && (
+                  <p className="mt-3 text-sm text-slate-600">
+                    <span className="font-medium text-slate-700">
+                      Место проведения:
+                    </span>{" "}
+                    {event.location}
+                  </p>
+                )}
+
+                {event.url && (
+                  <p className="mt-3 text-sm">
+                    <a
+                      href={event.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="break-all text-[#457B9D] hover:underline"
+                    >
+                      Ссылка на мероприятие
+                    </a>
+                  </p>
+                )}
+
+                {event.speakers.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium text-slate-700">
+                      Спикеры
+                    </p>
+                    <ul className="mt-2 space-y-1 text-sm text-slate-600">
+                      {event.speakers.map((speaker) => (
+                        <li key={speaker.id}>
+                          {speaker.fullName}
+                          {speaker.position ? ` — ${speaker.position}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {event.materialLinks.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium text-slate-700">
+                      Материалы мероприятия
+                    </p>
+                    <ul className="mt-2 space-y-2 text-sm">
+                      {event.materialLinks.map((material) => (
+                        <li key={material.id}>
+                          <a
+                            href={material.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="break-all text-[#457B9D] hover:underline"
+                          >
+                            {material.name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {isEditing ? (
+                  <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+                    <Field
+                      label="Результат участия"
+                      value={participationResult}
+                      onChange={setParticipationResult}
+                      multiline
+                    />
+
+                    <Field
+                      label="Примечания наставника"
+                      value={notes}
+                      onChange={setNotes}
+                      multiline
+                    />
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => saveEvent(programEvent.id)}
+                        disabled={updateMutation.isPending}
+                        className={`${buttonClass} bg-[#1D3557] text-white`}
+                      >
+                        Сохранить
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={cancelEditing}
+                        disabled={updateMutation.isPending}
+                        className={`${buttonClass} border border-slate-300 text-slate-700`}
+                      >
+                        Отмена
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">
+                        Результат участия
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">
+                        {programEvent.participationResult || "Пока не указан"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-medium text-slate-700">
+                        Примечания наставника
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">
+                        {programEvent.notes || "Нет примечаний"}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {canManage && !isEditing && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditing(programEvent)}
+                      className={`${buttonClass} border border-slate-300 text-slate-700`}
+                    >
+                      Изменить результат
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeletingEventId(programEvent.id)}
+                      className={`${buttonClass} border border-red-200 text-red-700`}
+                    >
+                      Удалить из ППН
+                    </button>
+                  </div>
+                )}
+
+                {isDeleting && (
+                  <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3">
+                    <p className="text-sm text-red-800">
+                      Удалить мероприятие из ППН? Если оно привязано к задачам,
+                      сначала потребуется удалить эти привязки.
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => deleteEvent(programEvent.id)}
+                        disabled={deleteMutation.isPending}
+                        className={`${buttonClass} bg-red-600 text-white`}
+                      >
+                        Подтвердить удаление
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeletingEventId(null)}
+                        disabled={deleteMutation.isPending}
+                        className={`${buttonClass} border border-slate-300 text-slate-700`}
+                      >
+                        Отмена
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TaskEventLinks({
+  programId,
+  task,
+  programEvents,
+  programStatus,
+  isMentor,
+}: {
+  programId: number;
+  task: ProgramTask;
+  programEvents: ProgramEvent[];
+  programStatus: MentorshipProgram["status"];
+  isMentor: boolean;
+}) {
+  const [selectedEventId, setSelectedEventId] = useState("");
+  const [removingEventId, setRemovingEventId] = useState<number | null>(null);
+
+  const addMutation = useAddProgramEventToTask();
+  const removeMutation = useRemoveProgramEventFromTask();
+
+  const canManage =
+    isMentor &&
+    programStatus === "IN_PROGRESS" &&
+    ["PLANNED", "IN_PROGRESS", "REVISION_REQUIRED"].includes(task.status);
+
+  const linkedIds = new Set(task.events.map((item) => item.programEvent.id));
+
+  const availableEvents = programEvents.filter(
+    (item) => !linkedIds.has(item.id),
+  );
+
+  function addEvent() {
+    const programEventId = Number(selectedEventId);
+
+    if (!programEventId) {
+      toast.error("Выберите мероприятие.");
+      return;
+    }
+
+    addMutation.mutate(
+      {
+        programId,
+        taskId: task.id,
+        programEventId,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Мероприятие привязано к задаче.");
+          setSelectedEventId("");
+        },
+        onError: (error) => toast.error(error.message),
+      },
+    );
+  }
+
+  function removeEvent(programEventId: number) {
+    removeMutation.mutate(
+      {
+        programId,
+        taskId: task.id,
+        programEventId,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Мероприятие отвязано от задачи.");
+          setRemovingEventId(null);
+        },
+        onError: (error) => {
+          toast.error(error.message);
+          setRemovingEventId(null);
+        },
+      },
+    );
+  }
+
+  return (
+    <section className="mt-5 border-t border-slate-100 pt-4">
+      <h5 className="font-medium text-slate-800">
+        Мероприятия, связанные с задачей
+      </h5>
+
+      {task.events.length === 0 ? (
+        <p className="mt-2 text-sm text-slate-500">
+          К этой задаче пока не привязаны мероприятия.
+        </p>
+      ) : (
+        <div className="mt-3 space-y-2">
+          {task.events.map((link: ProgramTaskEvent) => {
+            const event = link.programEvent.event;
+            const isRemoving = removingEventId === link.programEvent.id;
+
+            return (
+              <article
+                key={link.id}
+                className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-slate-800">{event.name}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {formatEventDate(event.startAt)}
+                      {" · "}
+                      {eventFormatNames[event.format] ?? event.format}
+                    </p>
+                  </div>
+
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRemovingEventId(
+                          isRemoving ? null : link.programEvent.id,
+                        )
+                      }
+                      className="text-sm text-red-600 hover:underline"
+                    >
+                      Отвязать
+                    </button>
+                  )}
+                </div>
+
+                {event.url && (
+                  <a
+                    href={event.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-block break-all text-sm text-[#457B9D] hover:underline"
+                  >
+                    Открыть мероприятие
+                  </a>
+                )}
+
+                {isRemoving && (
+                  <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
+                    <p className="text-sm text-red-800">
+                      Удалить связь мероприятия с этой задачей? Само мероприятие
+                      останется в ППН.
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => removeEvent(link.programEvent.id)}
+                        disabled={removeMutation.isPending}
+                        className={`${buttonClass} bg-red-600 text-white`}
+                      >
+                        Подтвердить
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setRemovingEventId(null)}
+                        disabled={removeMutation.isPending}
+                        className={`${buttonClass} border border-slate-300 text-slate-700`}
+                      >
+                        Отмена
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {canManage && (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <select
+            value={selectedEventId}
+            onChange={(event) => setSelectedEventId(event.target.value)}
+            className={inputClass}
+          >
+            <option value="">Выберите мероприятие из ППН</option>
+            {availableEvents.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.event.name} — {formatEventDate(item.event.startAt)}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={addEvent}
+            disabled={!selectedEventId || addMutation.isPending}
+            className={`${buttonClass} shrink-0 bg-[#1D3557] text-white`}
+          >
+            Привязать
+          </button>
+        </div>
+      )}
+
+      {canManage && availableEvents.length === 0 && task.events.length > 0 && (
+        <p className="mt-2 text-xs text-slate-500">
+          Все мероприятия ППН уже привязаны к этой задаче.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function TaskCard({
   task,
   programId,
@@ -987,6 +1630,7 @@ function TaskCard({
   programStatus,
   stages,
   approvedDeficits,
+  programEvents,
 }: {
   task: ProgramTask;
   programId: number;
@@ -995,6 +1639,7 @@ function TaskCard({
   programStatus: MentorshipProgram["status"];
   stages: ProgramStage[];
   approvedDeficits: ProfessionalDeficit[];
+  programEvents: ProgramEvent[];
 }) {
   const [editing, setEditing] = useState(false);
   const [actualResult, setActualResult] = useState(task.actualResult ?? "");
@@ -1483,6 +2128,15 @@ function TaskCard({
           </button>
         </div>
       )}
+
+      <TaskEventLinks
+        programId={programId}
+        task={task}
+        programEvents={programEvents}
+        programStatus={programStatus}
+        isMentor={isMentor}
+      />
+
       <TaskMaterials
         programId={programId}
         taskId={task.id}
@@ -1512,6 +2166,9 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
 
   const deficitsQuery = useProfessionalDeficits(program.id);
   const tasksQuery = useProgramTasks(program.id);
+
+  const programEventsQuery = useProgramEvents(program.id);
+  const programEvents = programEventsQuery.data ?? [];
 
   const createDeficitMutation = useCreateProfessionalDeficit();
   const createTaskMutation = useCreateProgramTask();
@@ -1788,6 +2445,12 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
         )}
       </section>
 
+      <ProgramEventsSection
+        programId={program.id}
+        programStatus={program.status}
+        isMentor={isMentor}
+      />
+
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -2033,6 +2696,7 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
                           programStatus={program.status}
                           stages={program.stages}
                           approvedDeficits={approvedDeficits}
+                          programEvents={programEvents}
                         />
                       ))}
                     </div>
