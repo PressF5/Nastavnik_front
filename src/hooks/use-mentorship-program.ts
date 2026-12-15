@@ -94,7 +94,6 @@ export const mentorshipProgramKeys = {
 };
 
 // Вспомогательная инвалидация
-
 async function invalidateProgram(
   queryClient: ReturnType<typeof useQueryClient>,
   programId: number,
@@ -105,6 +104,21 @@ async function invalidateProgram(
     }),
     queryClient.invalidateQueries({
       queryKey: mentorshipProgramKeys.all,
+    }),
+  ]);
+}
+
+// Обновляет общий список задач и списки задач по этапам.
+async function invalidateProgramTasks(
+  queryClient: ReturnType<typeof useQueryClient>,
+  programId: number,
+) {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: [...mentorshipProgramKeys.all, programId, "tasks"],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: [...mentorshipProgramKeys.all, programId, "stages"],
     }),
   ]);
 }
