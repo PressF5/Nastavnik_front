@@ -751,3 +751,17 @@ export function useProgramDocumentHistory(programId: number, enabled = true) {
     enabled: enabled && programId > 0,
   });
 }
+
+export function useGenerateProgramDocument() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (programId: number) => programDocumentApi.getPdf(programId),
+
+    onSuccess: async (_, programId) => {
+      await queryClient.invalidateQueries({
+        queryKey: mentorshipProgramKeys.documents(programId),
+      });
+    },
+  });
+}
