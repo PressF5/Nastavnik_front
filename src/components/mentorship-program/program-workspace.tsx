@@ -16,6 +16,10 @@ import {
   useReviewProgramTask,
   useProgramTaskComments,
   useCreateProgramTaskComment,
+  useProgramTaskMaterials,
+  useCreateProgramTaskMaterial,
+  useUpdateProgramTaskMaterial,
+  useDeleteProgramTaskMaterial,
 } from "@/hooks/use-mentorship-program";
 
 import type {
@@ -27,6 +31,7 @@ import type {
   CreateProgramTaskRequest,
   ProgramTaskReviewDecision,
   ProfessionalDeficitReviewDecision,
+  ProgramTaskMaterial,
 } from "@/types/mentorship-program";
 
 type Props = {
@@ -439,6 +444,407 @@ function DeficitCard({
         </div>
       )}
     </article>
+  );
+}
+
+function TaskMaterials({
+  programId,
+  taskId,
+  programStatus,
+  taskStatus,
+  isMentor,
+  isMentee,
+}: {
+  programId: number;
+  taskId: number;
+  programStatus: MentorshipProgram["status"];
+  taskStatus: ProgramTask["status"];
+  isMentor: boolean;
+  isMentee: boolean;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  const [editingMaterialId, setEditingMaterialId] = useState<number | null>(
+    null,
+  );
+  const [deletingMaterialId, setDeletingMaterialId] = useState<number | null>(
+    null,
+  );
+
+  const [title, setTitle] = useState("");
+  const [url, setUrl] = useState("");
+
+  const materialsQuery = useProgramTaskMaterials(programId, taskId);
+  const createMutation = useCreateProgramTaskMaterial();
+  const updateMutation = useUpdateProgramTaskMaterial();
+  const deleteMutation = useDeleteProgramTaskMaterial();
+
+  const canManage =
+    programStatus === "IN_PROGRESS" &&
+    ["PLANNED", "IN_PROGRESS", "REVISION_REQUIRED"].includes(taskStatus);
+
+  // Тип материала определяется ролью пользователя.
+  const ownMaterialType = isMentor
+    ? "REFERENCE"
+    : isMentee
+      ? "WORK_RESULT"
+      : null;
+
+  const materials = materialsQuery.data ?? [];
+
+  const references = materials.filter(
+    (material) => material.materialType === "REFERENCE",
+  );
+
+  const workResults = materials.filter(
+    (material) => material.materialType === "WORK_RESULT",
+  );
+
+  const isPending =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    deleteMutation.isPending;
+
+  function resetForm() {
+    setTitle("");
+    setUrl("");
+    setEditingMaterialId(null);
+    setShowForm(false);
+  }
+
+  function startEditing(material: ProgramTaskMaterial) {
+    setTitle(material.title);
+    setUrl(material.url);
+    setEditingMaterialId(material.id);
+    setDeletingMaterialId(null);
+    setShowForm(true);
+  }
+
+  function saveMaterial(event: { preventDefault: () => void }) {
+    event.preventDefault();
+
+    const trimmedTitle = title.trim();
+    const trimmedUrl = url.trim();
+
+    if (!trimmedTitle || !trimmedUrl) {
+      toast.error("Заполните название и ссылку.");
+      return;
+    }
+
+    if (trimmedTitle.length > 300) {
+      toast.error("Название не должно превышать 300 символов.");
+      return;
+    }
+
+    if (trimmedUrl.length > 2000) {
+      toast.error("Ссылка не должна превышать 2000 символов.");
+      return;
+    }
+
+    try {
+      const parsedUrl = new URL(trimmedUrl);
+
+      if (
+        !parsedUrl.hostname ||
+        !["http:", "https:"].includes(parsedUrl.protocol)
+      ) {
+        toast.error("Укажите корректную ссылку с http:// или https://.");
+        return;
+      }
+    } catch {
+      toast.error("Укажите корректную ссылку с http:// или https://.");
+      return;
+    }
+
+    const request = {
+      title: trimmedTitle,
+      url: trimmedUrl,
+    };
+
+    if (editingMaterialId !== null) {
+      updateMutation.mutate(
+        {
+          programId,
+          taskId,
+          materialId: editingMaterialId,
+          request,
+        },
+        {
+          onSuccess: () => {
+            toast.success("Материал обновлён.");
+            resetForm();
+          },
+          onError: (error) => toast.error(error.message),
+        },
+      );
+
+      return;
+    }
+
+    createMutation.mutate(
+      {
+        programId,
+        taskId,
+        request,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Материал добавлен.");
+          resetForm();
+        },
+        onError: (error) => toast.error(error.message),
+      },
+    );
+  }
+
+  function deleteMaterial(materialId: number) {
+    deleteMutation.mutate(
+      {
+        programId,
+        taskId,
+        materialId,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Материал удалён.");
+          setDeletingMaterialId(null);
+        },
+        onError: (error) => {
+          toast.error(error.message);
+          setDeletingMaterialId(null);
+        },
+      },
+    );
+  }
+
+  function renderMaterialList(items: ProgramTaskMaterial[], emptyText: string) {
+    if (items.length === 0) {
+      return <p className="mt-2 text-sm text-slate-500">{emptyText}</p>;
+    }
+
+    return (
+      <div className="mt-3 space-y-2">
+        {items.map((material) => {
+          const canEditMaterial =
+            canManage && material.materialType === ownMaterialType;
+
+          return (
+            <article
+              key={material.id}
+              className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={material.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="wrap-break-words font-medium text-[#457B9D] hover:underline"
+                  >
+                    {material.title}
+                  </a>
+
+                  <p className="mt-1 break-all text-xs text-slate-500">
+                    {material.url}
+                  </p>
+
+                  <p className="mt-2 text-xs text-slate-400">
+                    Добавил: {material.createdByName}
+                  </p>
+                </div>
+
+                {canEditMaterial && (
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditing(material)}
+                      disabled={isPending}
+                      className={`${buttonClass} border border-slate-300 text-slate-700`}
+                    >
+                      Редактировать
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeletingMaterialId(material.id);
+                        setShowForm(false);
+                        setEditingMaterialId(null);
+                      }}
+                      disabled={isPending}
+                      className={`${buttonClass} border border-red-200 text-red-700`}
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {deletingMaterialId === material.id && (
+                <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
+                  <p className="text-sm text-red-800">
+                    Удалить эту ссылку? Действие нельзя будет отменить.
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => deleteMaterial(material.id)}
+                      disabled={deleteMutation.isPending}
+                      className={`${buttonClass} bg-red-600 text-white`}
+                    >
+                      Подтвердить удаление
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeletingMaterialId(null)}
+                      disabled={deleteMutation.isPending}
+                      className={`${buttonClass} border border-slate-300 text-slate-700`}
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <section className="mt-5 border-t border-slate-100 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h5 className="font-medium text-slate-800">
+          Материалы и результаты работ
+        </h5>
+
+        {canManage && ownMaterialType !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              if (showForm) {
+                resetForm();
+              } else {
+                setDeletingMaterialId(null);
+                setShowForm(true);
+              }
+            }}
+            className={`${buttonClass} bg-[#1D3557] text-white`}
+          >
+            {showForm ? "Скрыть форму" : "Добавить ссылку"}
+          </button>
+        )}
+      </div>
+
+      {showForm && (
+        <form
+          onSubmit={saveMaterial}
+          className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+        >
+          <h6 className="font-medium text-slate-800">
+            {editingMaterialId !== null
+              ? "Редактирование ссылки"
+              : ownMaterialType === "REFERENCE"
+                ? "Новый материал или источник"
+                : "Новый результат работы"}
+          </h6>
+
+          <div className="mt-3 space-y-3">
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">
+                Название
+              </span>
+
+              <input
+                type="text"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                maxLength={300}
+                required
+                className={inputClass}
+                placeholder="Введите название"
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">
+                Ссылка
+              </span>
+
+              <input
+                type="url"
+                value={url}
+                onChange={(event) => setUrl(event.target.value)}
+                maxLength={2000}
+                required
+                className={inputClass}
+                placeholder="https://example.com"
+              />
+            </label>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={isPending || !title.trim() || !url.trim()}
+              className={`${buttonClass} bg-[#1D3557] text-white`}
+            >
+              {editingMaterialId !== null ? "Сохранить" : "Добавить"}
+            </button>
+
+            <button
+              type="button"
+              onClick={resetForm}
+              disabled={isPending}
+              className={`${buttonClass} border border-slate-300 text-slate-700`}
+            >
+              Отмена
+            </button>
+          </div>
+        </form>
+      )}
+
+      {materialsQuery.isPending ? (
+        <p className="mt-3 text-sm text-slate-500">Загружаем материалы...</p>
+      ) : materialsQuery.isError ? (
+        <p className="mt-3 text-sm text-red-600">
+          Не удалось загрузить материалы задачи.
+        </p>
+      ) : (
+        <div className="mt-4 space-y-5">
+          <div>
+            <h6 className="text-sm font-medium text-slate-700">
+              Материалы и источники наставника
+            </h6>
+
+            {renderMaterialList(
+              references,
+              "Наставник пока не добавил материалы и источники.",
+            )}
+          </div>
+
+          <div>
+            <h6 className="text-sm font-medium text-slate-700">
+              Результаты работы наставляемого
+            </h6>
+
+            {renderMaterialList(
+              workResults,
+              "Наставляемый пока не добавил результаты работы.",
+            )}
+          </div>
+        </div>
+      )}
+
+      {!canManage && (
+        <p className="mt-3 text-xs text-slate-500">
+          Добавление и изменение материалов недоступно для текущего статуса
+          задачи или ППН.
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -1067,6 +1473,15 @@ function TaskCard({
           </button>
         </div>
       )}
+      <TaskMaterials
+        programId={programId}
+        taskId={task.id}
+        programStatus={programStatus}
+        taskStatus={task.status}
+        isMentor={isMentor}
+        isMentee={isMentee}
+      />
+
       <TaskComments
         programId={programId}
         taskId={task.id}
