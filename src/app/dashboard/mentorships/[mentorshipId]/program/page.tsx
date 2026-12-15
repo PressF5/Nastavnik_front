@@ -24,6 +24,8 @@ import type {
   UpdateMentorshipProgramRequest,
 } from "@/types/mentorship-program";
 
+import { ProgramWorkspace } from "@/components/mentorship-program/program-workspace";
+
 const stageNames: Record<string, string> = {
   ADAPTATION: "Адаптационный этап",
   MAIN: "Основной этап",
@@ -574,6 +576,12 @@ export default function MentorshipProgramPage() {
               </div>
             )}
           </form>
+
+          <ProgramWorkspace
+            program={program}
+            isMentor={isMentor}
+            isMentee={isMentee}
+          />
 
           {isMentee && program.status === "PENDING_MENTEE_APPROVAL" && (
             <section className="rounded-xl border border-amber-200 bg-amber-50 p-5">
