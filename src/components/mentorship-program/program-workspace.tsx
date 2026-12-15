@@ -169,6 +169,19 @@ function DeficitCard({
   const [comment, setComment] = useState("");
   const [decision, setDecision] =
     useState<ProfessionalDeficitReviewDecision>("APPROVED");
+  const searchParams = useSearchParams();
+  const targetDeficitId = searchParams.get("deficitId");
+
+  useEffect(() => {
+    if (Number(targetDeficitId) !== deficit.id) {
+      return;
+    }
+
+    document.getElementById(`program-deficit-${deficit.id}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [targetDeficitId, deficit.id]);
 
   const [form, setForm] = useState<SaveProfessionalDeficitRequest>({
     title: deficit.title,
@@ -257,7 +270,10 @@ function DeficitCard({
   }
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5">
+    <article
+      id={`program-deficit-${deficit.id}`}
+      className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold text-[#1D3557]">{deficit.title}</h3>
@@ -488,6 +504,28 @@ function TaskMaterials({
   const updateMutation = useUpdateProgramTaskMaterial();
   const deleteMutation = useDeleteProgramTaskMaterial();
 
+  const searchParams = useSearchParams();
+  const targetMaterialId = searchParams.get("materialId");
+
+  useEffect(() => {
+    if (!targetMaterialId || !materialsQuery.isSuccess) {
+      return;
+    }
+
+    const materialId = Number(targetMaterialId);
+
+    if (!(materialsQuery.data ?? []).some((item) => item.id === materialId)) {
+      return;
+    }
+
+    document
+      .getElementById(`program-task-material-${materialId}`)
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+  }, [targetMaterialId, materialsQuery.isSuccess, materialsQuery.data]);
+
   const canManage =
     programStatus === "IN_PROGRESS" &&
     ["PLANNED", "IN_PROGRESS", "REVISION_REQUIRED"].includes(taskStatus);
@@ -640,7 +678,8 @@ function TaskMaterials({
           return (
             <article
               key={material.id}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+              id={`program-task-material-${material.id}`}
+              className="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-3"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
@@ -1028,6 +1067,26 @@ function ProgramEventsSection({
   const events = eventsQuery.data ?? [];
   const availableEvents = availableEventsQuery.data ?? [];
 
+  const searchParams = useSearchParams();
+  const targetProgramEventId = searchParams.get("programEventId");
+
+  useEffect(() => {
+    if (!targetProgramEventId || !eventsQuery.isSuccess) {
+      return;
+    }
+
+    const eventId = Number(targetProgramEventId);
+
+    if (!events.some((item) => item.id === eventId)) {
+      return;
+    }
+
+    document.getElementById(`program-event-${eventId}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [targetProgramEventId, eventsQuery.isSuccess, events]);
+
   function addEvent() {
     const eventId = Number(selectedEventId);
 
@@ -1179,7 +1238,8 @@ function ProgramEventsSection({
             return (
               <article
                 key={programEvent.id}
-                className="rounded-xl border border-slate-200 bg-white p-5"
+                id={`program-event-${programEvent.id}`}
+                className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -1453,6 +1513,28 @@ function TaskEventLinks({
     (item) => !linkedIds.has(item.id),
   );
 
+  const searchParams = useSearchParams();
+  const targetTaskEventId = searchParams.get("taskEventId");
+
+  useEffect(() => {
+    if (!targetTaskEventId) {
+      return;
+    }
+
+    const eventLinkId = Number(targetTaskEventId);
+
+    if (!task.events.some((item) => item.id === eventLinkId)) {
+      return;
+    }
+
+    document
+      .getElementById(`program-task-event-${eventLinkId}`)
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+  }, [targetTaskEventId, task.events]);
+
   function addEvent() {
     const programEventId = Number(selectedEventId);
 
@@ -1516,7 +1598,8 @@ function TaskEventLinks({
             return (
               <article
                 key={link.id}
-                className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                id={`program-task-event-${link.id}`}
+                className="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
