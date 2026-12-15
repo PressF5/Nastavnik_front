@@ -978,23 +978,36 @@ export default function MentorshipProgramPage() {
           )}
 
           <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <button
-              type="button"
-              onClick={() =>
-                setIsApprovalHistoryExpanded((current) => !current)
-              }
-              aria-expanded={isApprovalHistoryExpanded}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              {isApprovalHistoryExpanded ? "Свернуть" : "Развернуть"}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-[#1D3557]">
+                  История согласования
+                </h2>
 
-              <ChevronDown
-                size={16}
-                className={`transition-transform ${
-                  isApprovalHistoryExpanded ? "rotate-180" : ""
-                }`}
-              />
-            </button>
+                <p className="mt-1 text-sm text-slate-500">
+                  Решения наставника и наставляемого по программе.{" "}
+                  {approvalsQuery.data?.length ?? 0} записей
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setIsApprovalHistoryExpanded((current) => !current)
+                }
+                aria-expanded={isApprovalHistoryExpanded}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                {isApprovalHistoryExpanded ? "Свернуть" : "Развернуть"}
+
+                <ChevronDown
+                  size={16}
+                  className={`transition-transform ${
+                    isApprovalHistoryExpanded ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+            </div>
 
             {isApprovalHistoryExpanded && (
               <div className="mt-4">
