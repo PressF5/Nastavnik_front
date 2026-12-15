@@ -12,6 +12,7 @@ import {
 } from "@/components/dashboard/dashboard-shell-context";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { useQueryClient } from "@tanstack/react-query";
+import { NotificationCenter } from "@/components/notifications/notification-center";
 
 function DashboardShellContent({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -92,6 +93,9 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
               НАСТАВНИК+
             </p>
             <p className="truncate text-xs text-slate-500">{pageTitle}</p>
+          </div>
+          <div className="ml-auto shrink-0">
+            <NotificationCenter />
           </div>
         </header>
 

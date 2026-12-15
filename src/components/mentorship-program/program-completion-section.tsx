@@ -94,6 +94,10 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
         link.click();
         link.remove();
 
+        window.setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 1000);
+
         URL.revokeObjectURL(url);
 
         toast.success("PDF сформирован.");
