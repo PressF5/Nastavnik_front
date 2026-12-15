@@ -171,6 +171,7 @@ function DeficitCard({
     useState<ProfessionalDeficitReviewDecision>("APPROVED");
   const searchParams = useSearchParams();
   const targetDeficitId = searchParams.get("deficitId");
+  const isTargetDeficit = targetDeficitId === String(deficit.id);
 
   useEffect(() => {
     if (!targetDeficitId || Number(targetDeficitId) !== deficit.id) {
@@ -272,7 +273,11 @@ function DeficitCard({
   return (
     <article
       id={`program-deficit-${deficit.id}`}
-      className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5"
+      className={`scroll-mt-24 rounded-xl border p-5 transition-colors ${
+        isTargetDeficit
+          ? "border-[#457B9D] bg-sky-50 ring-2 ring-[#457B9D] shadow-md"
+          : "border-slate-200 bg-white"
+      }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -507,6 +512,9 @@ function TaskMaterials({
   const searchParams = useSearchParams();
   const targetMaterialId = searchParams.get("materialId");
 
+  const isTargetMaterial = (materialId: number) =>
+    targetMaterialId === String(materialId);
+
   useEffect(() => {
     if (!targetMaterialId || !materialsQuery.isSuccess) {
       return;
@@ -679,7 +687,11 @@ function TaskMaterials({
             <article
               key={material.id}
               id={`program-task-material-${material.id}`}
-              className="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-3"
+              className={`scroll-mt-24 rounded-lg border p-3 transition-colors ${
+                isTargetMaterial(material.id)
+                  ? "border-[#457B9D] bg-sky-50 ring-2 ring-[#457B9D] shadow-md"
+                  : "border-slate-200 bg-slate-50"
+              }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
@@ -1069,6 +1081,8 @@ function ProgramEventsSection({
 
   const searchParams = useSearchParams();
   const targetProgramEventId = searchParams.get("programEventId");
+  const isTargetProgramEvent = (eventId: number) =>
+    targetProgramEventId === String(eventId);
 
   useEffect(() => {
     if (!targetProgramEventId || !eventsQuery.isSuccess) {
@@ -1239,7 +1253,11 @@ function ProgramEventsSection({
               <article
                 key={programEvent.id}
                 id={`program-event-${programEvent.id}`}
-                className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5"
+                className={`scroll-mt-24 rounded-xl border p-5 transition-colors ${
+                  isTargetProgramEvent(programEvent.id)
+                    ? "border-[#457B9D] bg-sky-50 ring-2 ring-[#457B9D] shadow-md"
+                    : "border-slate-200 bg-white"
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -1515,6 +1533,8 @@ function TaskEventLinks({
 
   const searchParams = useSearchParams();
   const targetTaskEventId = searchParams.get("taskEventId");
+  const isTargetTaskEvent = (eventLinkId: number) =>
+    targetTaskEventId === String(eventLinkId);
 
   useEffect(() => {
     if (!targetTaskEventId) {
@@ -1599,7 +1619,11 @@ function TaskEventLinks({
               <article
                 key={link.id}
                 id={`program-task-event-${link.id}`}
-                className="scroll-mt-24 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                className={`scroll-mt-24 rounded-lg border p-3 transition-colors ${
+                  isTargetTaskEvent(link.id)
+                    ? "border-[#457B9D] bg-sky-50 ring-2 ring-[#457B9D] shadow-md"
+                    : "border-slate-200 bg-slate-50"
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -1737,6 +1761,13 @@ function TaskCard({
   const resultMutation = useUpdateProgramTaskResult();
   const submitMutation = useSubmitProgramTask();
   const reviewMutation = useReviewProgramTask();
+
+  const searchParams = useSearchParams();
+  const targetTaskId = searchParams.get("taskId");
+  const isTargetTask =
+    targetTaskId === String(task.id) &&
+    !searchParams.has("materialId") &&
+    !searchParams.has("taskEventId");
 
   const canEditResult =
     programStatus === "IN_PROGRESS" &&
@@ -1876,7 +1907,11 @@ function TaskCard({
   return (
     <article
       id={`program-task-${task.id}`}
-      className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5"
+      className={`scroll-mt-24 rounded-xl border p-5 transition-colors ${
+        isTargetTask
+          ? "border-[#457B9D] bg-sky-50 ring-2 ring-[#457B9D] shadow-md"
+          : "border-slate-200 bg-white"
+      }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
