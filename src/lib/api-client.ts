@@ -129,13 +129,8 @@ export function refreshSession(): Promise<AuthResponse> {
   return refreshRequest;
 }
 
-function buildUrl(
-  path: string,
-  params?: ApiRequestOptions["params"],
-): URL {
-  const url = new URL(
-    `${getApiBase()}/${path.replace(/^\/+/, "")}`,
-  );
+function buildUrl(path: string, params?: ApiRequestOptions["params"]): URL {
+  const url = new URL(`${getApiBase()}/${path.replace(/^\/+/, "")}`);
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -189,9 +184,7 @@ export async function apiFetch<T>(
   const normalizedPath = `/${path.replace(/^\/+/, "")}`;
   const method = (requestOptions.method ?? "GET").toUpperCase();
 
-  const isUnsafeMethod = !["GET", "HEAD", "OPTIONS", "TRACE"].includes(
-    method,
-  );
+  const isUnsafeMethod = !["GET", "HEAD", "OPTIONS", "TRACE"].includes(method);
 
   const csrfToken =
     isUnsafeMethod && typeof document !== "undefined"
@@ -223,18 +216,15 @@ export async function apiFetch<T>(
       try {
         const refreshed = await refreshSession();
 
-        useAuthStore.getState().setAuth(
-          refreshed.accessToken,
-          {
-            id: refreshed.id,
-            email: refreshed.email,
-            firstName: refreshed.firstName,
-            lastName: refreshed.lastName,
-            middleName: refreshed.middleName,
-            role: refreshed.role,
-            accountStatus: refreshed.accountStatus,
-          },
-        );
+        useAuthStore.getState().setAuth(refreshed.accessToken, {
+          id: refreshed.id,
+          email: refreshed.email,
+          firstName: refreshed.firstName,
+          lastName: refreshed.lastName,
+          middleName: refreshed.middleName,
+          role: refreshed.role,
+          accountStatus: refreshed.accountStatus,
+        });
 
         accessToken = refreshed.accessToken;
       } catch (error) {
@@ -261,6 +251,15 @@ export async function apiFetch<T>(
 
   if (response.status === 204) {
     return undefined as T;
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+
+  if (
+    contentType.includes("application/pdf") ||
+    contentType.includes("application/octet-stream")
+  ) {
+    return (await response.blob()) as T;
   }
 
   return (await response.json()) as T;
