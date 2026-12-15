@@ -60,6 +60,76 @@ function isNotFound(error: unknown) {
   return error instanceof ApiError && error.status === 404;
 }
 
+const historyEntityNames: Record<string, string> = {
+  PROGRAM: "Программа",
+  STAGE: "Этап программы",
+  TASK: "Задача",
+  TASK_MATERIAL: "Материал задачи",
+  DEFICIT: "Профессиональный дефицит",
+  EVENT: "Мероприятие",
+  TASK_EVENT: "Мероприятие задачи",
+  PROGRAM_EVENT: "Мероприятие программы",
+};
+
+const historyFieldNames: Record<string, string> = {
+  title: "Название",
+  goal: "Цель",
+  description: "Описание",
+  directions: "Направления работы",
+  mentorActivities: "Деятельность наставника",
+  menteeActivities: "Деятельность наставляемого",
+  expectedResults: "Ожидаемые результаты",
+  startDate: "Дата начала",
+  endDate: "Дата окончания",
+  status: "Статус",
+  actualResult: "Фактический результат",
+  executionDescription: "Описание выполнения",
+  diagnosticResult: "Результат диагностики",
+  targetResult: "Целевой результат",
+  priority: "Приоритет",
+};
+
+function formatHistoryValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "Не указано";
+  }
+
+  if (typeof value === "boolean") {
+    return value ? "Да" : "Нет";
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(formatHistoryValue).join(", ");
+  }
+
+  return JSON.stringify(value);
+}
+
+function getHistoryChanges(
+  oldValues: Record<string, unknown> | null,
+  newValues: Record<string, unknown> | null,
+) {
+  const oldData = oldValues ?? {};
+  const newData = newValues ?? {};
+
+  const keys = new Set([...Object.keys(oldData), ...Object.keys(newData)]);
+
+  return Array.from(keys)
+    .filter(
+      (key) => JSON.stringify(oldData[key]) !== JSON.stringify(newData[key]),
+    )
+    .map((key) => ({
+      key,
+      label: historyFieldNames[key] ?? key,
+      oldValue: oldData[key],
+      newValue: newData[key],
+    }));
+}
+
 export default function MentorshipProgramPage() {
   const params = useParams<{ mentorshipId: string }>();
   const router = useRouter();
@@ -702,30 +772,86 @@ export default function MentorshipProgramPage() {
               <p className="mt-3 text-sm text-slate-500">
                 Загружаем историю изменений...
               </p>
+            ) : historyQuery.isError ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-sm text-red-700">
+                  Не удалось загрузить историю изменений.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void historyQuery.refetch()}
+                  className="text-sm font-medium text-[#457B9D]"
+                >
+                  Повторить загрузку
+                </button>
+              </div>
             ) : historyQuery.data?.length ? (
               <div className="mt-4 space-y-3">
-                {historyQuery.data.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-lg border border-slate-200 p-4"
-                  >
-                    <p className="font-medium text-slate-800">
-                      {item.changedBy}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {item.action === "CREATED"
-                        ? "Создание"
-                        : item.action === "UPDATED"
-                          ? "Изменение"
-                          : "Удаление"}
-                      {" · "}
-                      {item.entityType}
-                    </p>
-                    <p className="mt-2 text-xs text-slate-400">
-                      {formatDate(item.createdAt)}
-                    </p>
-                  </div>
-                ))}
+                {historyQuery.data.map((item) => {
+                  const changes = getHistoryChanges(
+                    item.oldValues,
+                    item.newValues,
+                  );
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-lg border border-slate-200 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-slate-800">
+                          {item.changedBy}
+                        </p>
+
+                        <span className="text-xs text-slate-400">
+                          {formatDate(item.createdAt)}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-sm font-medium text-slate-700">
+                        {item.action === "CREATED"
+                          ? "Создание"
+                          : item.action === "UPDATED"
+                            ? "Изменение"
+                            : "Удаление"}
+                        {" · "}
+                        {historyEntityNames[item.entityType] ?? item.entityType}
+                      </p>
+
+                      {changes.length > 0 && (
+                        <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                          {changes.map((change) => (
+                            <div key={change.key}>
+                              <p className="text-sm font-medium text-slate-700">
+                                {change.label}
+                              </p>
+
+                              {item.action !== "CREATED" && (
+                                <p className="mt-1 text-sm text-slate-500 whitespace-pre-wrap wrap-break-words">
+                                  <span className="font-medium">Было:</span>{" "}
+                                  {formatHistoryValue(change.oldValue)}
+                                </p>
+                              )}
+
+                              {item.action !== "DELETED" && (
+                                <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap wrap-break-words">
+                                  <span className="font-medium">Стало:</span>{" "}
+                                  {formatHistoryValue(change.newValue)}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {changes.length === 0 && (
+                        <p className="mt-2 text-sm text-slate-500">
+                          Подробности изменения отсутствуют.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <p className="mt-3 text-sm text-slate-500">
