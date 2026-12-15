@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCheck, ChevronLeft, ChevronRight, Bell } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +47,26 @@ export default function NotificationsPage() {
 
   const unreadCountQuery = useUnreadNotificationCount();
   const unreadCount = unreadCountQuery.data?.count ?? 0;
+
+  useEffect(() => {
+    if (notificationsQuery.isPending || notificationsQuery.isError) {
+      return;
+    }
+
+    if (totalPages === 0 && page !== 0) {
+      setPage(0);
+      return;
+    }
+
+    if (totalPages > 0 && page >= totalPages) {
+      setPage(totalPages - 1);
+    }
+  }, [
+    page,
+    totalPages,
+    notificationsQuery.isPending,
+    notificationsQuery.isError,
+  ]);
 
   async function openNotification(notificationId: number, isRead: boolean) {
     if (openingId !== null) return;
@@ -104,11 +124,7 @@ export default function NotificationsPage() {
           <button
             type="button"
             onClick={markAllAsRead}
-            disabled={
-              markAllMutation.isPending ||
-              notifications.length === 0 ||
-              unreadCount === 0
-            }
+            disabled={markAllMutation.isPending || unreadCount === 0}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <CheckCheck size={17} />
