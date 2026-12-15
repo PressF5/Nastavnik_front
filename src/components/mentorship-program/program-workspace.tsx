@@ -333,7 +333,7 @@ function DeficitCard({
                 {deficit.targetResult}
               </p>
             </div>
-            {deficit.priority !== null && (
+            {deficit.priority != null && (
               <p className="text-slate-500">Приоритет: {deficit.priority}</p>
             )}
           </div>
