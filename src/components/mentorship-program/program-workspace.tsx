@@ -20,6 +20,13 @@ import {
   useCreateProgramTaskMaterial,
   useUpdateProgramTaskMaterial,
   useDeleteProgramTaskMaterial,
+  useProgramEvents,
+  useAvailableProgramEvents,
+  useAddProgramEvent,
+  useUpdateProgramEvent,
+  useDeleteProgramEvent,
+  useAddProgramEventToTask,
+  useRemoveProgramEventFromTask,
 } from "@/hooks/use-mentorship-program";
 
 import type {
@@ -32,6 +39,9 @@ import type {
   ProgramTaskReviewDecision,
   ProfessionalDeficitReviewDecision,
   ProgramTaskMaterial,
+  ProgramEvent,
+  ProgramEventDetails,
+  ProgramTaskEvent,
 } from "@/types/mentorship-program";
 
 type Props = {
