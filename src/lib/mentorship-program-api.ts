@@ -30,6 +30,7 @@ import type {
   UpdateProgramEventRequest,
   UpdateProgramTaskRequest,
   UpdateProgramTaskResultRequest,
+  NotificationTarget,
 } from "@/types/mentorship-program";
 
 const programPath = (programId: number) =>
@@ -300,9 +301,9 @@ export const programDocumentApi = {
 // Уведомления
 
 export const notificationApi = {
-  getAll: (page = 0, size = 20) =>
+  getAll: (page = 0, size = 20, unreadOnly = false) =>
     apiFetch<PageResponse<Notification>>("/api/notifications", {
-      params: { page, size },
+      params: { page, size, unreadOnly },
     }),
 
   getUnreadCount: () =>
@@ -312,6 +313,9 @@ export const notificationApi = {
     apiFetch<void>(`/api/notifications/${notificationId}/read`, {
       method: "PATCH",
     }),
+
+  getTarget: (notificationId: number) =>
+    apiFetch<NotificationTarget>(`/api/notifications/${notificationId}/target`),
 
   markAllAsRead: () =>
     apiFetch<void>("/api/notifications/read-all", {

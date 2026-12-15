@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   useCreateProfessionalDeficit,
@@ -1790,7 +1791,10 @@ function TaskCard({
   }
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5">
+    <article
+      id={`program-task-${task.id}`}
+      className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-5"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h4 className="font-semibold text-[#1D3557]">{task.title}</h4>
@@ -2175,6 +2179,22 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
 
   const [showDeficitForm, setShowDeficitForm] = useState(false);
   const [showTaskForm, setShowTaskForm] = useState(false);
+
+  const searchParams = useSearchParams();
+  const targetTaskId = searchParams.get("taskId");
+
+  useEffect(() => {
+    if (!targetTaskId || !tasksQuery.isSuccess) {
+      return;
+    }
+
+    const taskElement = document.getElementById(`program-task-${targetTaskId}`);
+
+    taskElement?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [targetTaskId, tasksQuery.isSuccess, tasksQuery.data]);
 
   const [deficitForm, setDeficitForm] =
     useState<SaveProfessionalDeficitRequest>({

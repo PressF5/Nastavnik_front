@@ -389,6 +389,16 @@ export type Notification = {
   actorName: string | null;
 };
 
+export type NotificationTarget = {
+  notificationId: number;
+  relatedEntityType: string | null;
+  relatedEntityId: number | null;
+  targetType: "PROGRAM" | "TASK" | "NONE";
+  programId: number | null;
+  mentorshipId: number | null;
+  taskId: number | null;
+};
+
 export type NotificationUnreadCount = {
   count: number;
 };

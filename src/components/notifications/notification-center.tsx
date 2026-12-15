@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bell, CheckCheck, X } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 import {
   useNotifications,
@@ -102,7 +103,7 @@ export function NotificationCenter() {
             </div>
           </div>
 
-          <div className="max-h-[420px] overflow-y-auto">
+          <div className="max-h-105 overflow-y-auto">
             {notificationsQuery.isPending ? (
               <p className="p-5 text-center text-sm text-slate-500">
                 Загружаем уведомления...
@@ -172,9 +173,13 @@ export function NotificationCenter() {
 
           {notifications.length > 0 && (
             <div className="border-t border-slate-100 px-4 py-3">
-              <p className="text-center text-xs text-slate-500">
-                Показаны последние {notifications.length} уведомлений
-              </p>
+              <Link
+                href="/dashboard/notifications"
+                onClick={() => setIsOpen(false)}
+                className="block text-center text-sm font-medium text-[#457B9D] hover:text-[#1D3557]"
+              >
+                Все уведомления
+              </Link>
             </div>
           )}
         </div>
