@@ -21,6 +21,7 @@ import {
 
 import type {
   ProgramStage,
+  ProgramChangeHistory,
   UpdateMentorshipProgramRequest,
 } from "@/types/mentorship-program";
 
@@ -140,7 +141,7 @@ const historyEnumValueNames: Record<string, string> = {
   REVISION_REQUESTED: "Возвращено на доработку",
 };
 
-function formatHistoryValue(value: unknown, key?: string): string {
+function formatHistoryValue(value: unknown): string {
   if (value === null || value === undefined) {
     return "Не указано";
   }
@@ -176,7 +177,7 @@ function formatHistoryValue(value: unknown, key?: string): string {
       .map(([nestedKey, nestedValue]) => {
         const label = historyFieldNames[nestedKey] ?? nestedKey;
 
-        return `${label}: ${formatHistoryValue(nestedValue, nestedKey)}`;
+        return `${label}: ${formatHistoryValue(nestedValue)}`;
       })
       .join("; ");
   }
@@ -203,6 +204,47 @@ function getHistoryChanges(
       oldValue: oldData[key],
       newValue: newData[key],
     }));
+}
+
+function getHistoryEntityTitle(item: ProgramChangeHistory): string | null {
+  const values = item.newValues ?? item.oldValues;
+
+  if (!values) {
+    return null;
+  }
+
+  const getString = (key: string): string | null => {
+    const value = values[key];
+
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  };
+
+  switch (item.entityType) {
+    case "PROGRAM":
+    case "STAGE":
+    case "TASK":
+    case "DEFICIT":
+    case "TASK_MATERIAL":
+      return getString("title");
+
+    case "EVENT":
+    case "PROGRAM_EVENT":
+      return getString("eventName") ?? getString("name");
+
+    case "TASK_EVENT": {
+      const taskTitle = getString("taskTitle");
+      const eventName = getString("eventName");
+
+      if (taskTitle && eventName) {
+        return `Мероприятие «${eventName}» в задаче «${taskTitle}»`;
+      }
+
+      return eventName ?? taskTitle;
+    }
+
+    default:
+      return null;
+  }
 }
 
 export default function MentorshipProgramPage() {
@@ -868,6 +910,8 @@ export default function MentorshipProgramPage() {
                     item.newValues,
                   );
 
+                  const entityTitle = getHistoryEntityTitle(item);
+
                   return (
                     <div
                       key={item.id}
@@ -891,6 +935,9 @@ export default function MentorshipProgramPage() {
                             : "Удаление"}
                         {" · "}
                         {historyEntityNames[item.entityType] ?? item.entityType}
+                        {entityTitle
+                          ? `: ${entityTitle}`
+                          : ` №${item.entityId}`}
                       </p>
 
                       {changes.length > 0 && (
@@ -902,22 +949,16 @@ export default function MentorshipProgramPage() {
                               </p>
 
                               {item.action !== "CREATED" && (
-                                <p className="mt-1 text-sm text-slate-500 whitespace-pre-wrap wrap-break-words">
+                                <p className="mt-1 text-sm text-slate-500 whitespace-pre-wrap wrap-break-word">
                                   <span className="font-medium">Было:</span>{" "}
-                                  {formatHistoryValue(
-                                    change.oldValue,
-                                    change.key,
-                                  )}
+                                  {formatHistoryValue(change.oldValue)}
                                 </p>
                               )}
 
                               {item.action !== "DELETED" && (
-                                <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap wrap-break-words">
+                                <p className="mt-1 text-sm text-slate-700 whitespace-pre-wrap wrap-break-word">
                                   <span className="font-medium">Стало:</span>{" "}
-                                  {formatHistoryValue(
-                                    change.newValue,
-                                    change.key,
-                                  )}
+                                  {formatHistoryValue(change.newValue)}
                                 </p>
                               )}
                             </div>
