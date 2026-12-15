@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -43,6 +43,17 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
   const [finalConclusion, setFinalConclusion] = useState("");
   const [completionReason, setCompletionReason] = useState("");
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pdfObjectUrl) {
+      return;
+    }
+
+    return () => {
+      URL.revokeObjectURL(pdfObjectUrl);
+    };
+  }, [pdfObjectUrl]);
 
   const completeMutation = useCompleteMentorshipProgram();
   const documentMutation = useGenerateProgramDocument();
@@ -85,17 +96,18 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
     documentMutation.mutate(program.id, {
       onSuccess: (blob) => {
         const url = URL.createObjectURL(blob);
+        setPdfObjectUrl(url);
+
         const link = document.createElement("a");
+        link.href = url;
+        link.download = `PPN-${program.id}.pdf`;
+
+        document.body.appendChild(link);
 
         try {
-          link.href = url;
-          link.download = `PPN-${program.id}.pdf`;
-
-          document.body.appendChild(link);
           link.click();
         } finally {
           link.remove();
-          URL.revokeObjectURL(url);
         }
 
         toast.success("PDF сформирован.");
