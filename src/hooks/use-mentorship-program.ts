@@ -115,10 +115,13 @@ async function invalidateProgramTasks(
 ) {
   await Promise.all([
     queryClient.invalidateQueries({
-      queryKey: [...mentorshipProgramKeys.all, programId, "tasks"],
+      queryKey: mentorshipProgramKeys.tasks(programId),
     }),
     queryClient.invalidateQueries({
       queryKey: [...mentorshipProgramKeys.all, programId, "stages"],
+    }),
+    queryClient.invalidateQueries({
+      queryKey: mentorshipProgramKeys.history(programId),
     }),
   ]);
 }
@@ -542,6 +545,9 @@ export function useCreateProgramTaskMaterial() {
           variables.taskId,
         ),
       });
+      await queryClient.invalidateQueries({
+        queryKey: mentorshipProgramKeys.history(variables.programId),
+      });
     },
   });
 }
@@ -570,6 +576,9 @@ export function useUpdateProgramTaskMaterial() {
           variables.taskId,
         ),
       });
+      await queryClient.invalidateQueries({
+        queryKey: mentorshipProgramKeys.history(variables.programId),
+      });
     },
   });
 }
@@ -595,6 +604,9 @@ export function useDeleteProgramTaskMaterial() {
           variables.programId,
           variables.taskId,
         ),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: mentorshipProgramKeys.history(variables.programId),
       });
     },
   });
@@ -633,6 +645,9 @@ export function useAddProgramEvent() {
       });
       await queryClient.invalidateQueries({
         queryKey: mentorshipProgramKeys.availableEvents(variables.programId),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: mentorshipProgramKeys.history(variables.programId),
       });
     },
   });

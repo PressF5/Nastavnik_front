@@ -360,7 +360,7 @@ function DeficitCard({
         </>
       )}
 
-      {isMentor && deficit.status === "PENDING_REVIEW" && (
+      {isMentor && canEdit && deficit.status === "PENDING_REVIEW" && (
         <div className="mt-5 border-t border-slate-100 pt-4">
           <h4 className="font-medium text-slate-800">Решение наставника</h4>
 
@@ -446,12 +446,16 @@ function TaskCard({
   isMentor,
   isMentee,
   programStatus,
+  stages,
+  approvedDeficits,
 }: {
   task: ProgramTask;
   programId: number;
   isMentor: boolean;
   isMentee: boolean;
   programStatus: MentorshipProgram["status"];
+  stages: ProgramStage[];
+  approvedDeficits: ProfessionalDeficit[];
 }) {
   const [editing, setEditing] = useState(false);
   const [actualResult, setActualResult] = useState(task.actualResult ?? "");
@@ -485,7 +489,9 @@ function TaskCard({
     startDate: task.startDate ?? "",
     dueDate: task.dueDate,
     expectedResult: task.expectedResult,
-    deficitIds: task.deficits.map((item) => item.deficitId),
+    deficitIds: task.deficits
+      .filter((item) => item.status === "APPROVED")
+      .map((item) => item.deficitId),
   });
 
   const updateMutation = useUpdateProgramTask();
@@ -617,6 +623,27 @@ function TaskCard({
         />
       </div>
 
+      <label className="block text-sm font-medium text-slate-700">
+        Этап программы
+        <select
+          value={editForm.stageId}
+          onChange={(event) =>
+            setEditForm((current) => ({
+              ...current,
+              stageId: Number(event.target.value),
+            }))
+          }
+          className={inputClass}
+          required
+        >
+          {stages.map((stage, index) => (
+            <option key={stage.id} value={stage.id}>
+              {index + 1}. {stage.title}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {editing ? (
         <div className="mt-4 space-y-3">
           <Field
@@ -695,6 +722,44 @@ function TaskCard({
             multiline
             required
           />
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700">
+              Связанные согласованные дефициты
+            </p>
+
+            {approvedDeficits.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+                {approvedDeficits.map((deficit) => (
+                  <label
+                    key={deficit.id}
+                    className="flex items-start gap-2 text-sm text-slate-700"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={editForm.deficitIds.includes(deficit.id)}
+                      onChange={(event) => {
+                        setEditForm((current) => ({
+                          ...current,
+                          deficitIds: event.target.checked
+                            ? [...current.deficitIds, deficit.id]
+                            : current.deficitIds.filter(
+                                (id) => id !== deficit.id,
+                              ),
+                        }));
+                      }}
+                      className="mt-1"
+                    />
+                    <span>{deficit.title}</span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                Нет согласованных дефицитов.
+              </p>
+            )}
+          </div>
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -1414,6 +1479,8 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
                           isMentor={isMentor}
                           isMentee={isMentee}
                           programStatus={program.status}
+                          stages={program.stages}
+                          approvedDeficits={approvedDeficits}
                         />
                       ))}
                     </div>
