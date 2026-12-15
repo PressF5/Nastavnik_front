@@ -293,12 +293,12 @@ export function useUpdateProfessionalDeficit() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.deficits(variables.programId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: mentorshipProgramKeys.deficits(variables.programId),
+        }),
+        invalidateProgramTasks(queryClient, variables.programId),
+      ]);
     },
   });
 }
@@ -331,18 +331,7 @@ export function useReviewProfessionalDeficit() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.deficits(variables.programId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.deficitReviews(
-          variables.programId,
-          variables.deficitId,
-        ),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -385,15 +374,7 @@ export function useCreateProgramTask() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.stageTasks(
-          variables.programId,
-          variables.stageId,
-        ),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -414,9 +395,7 @@ export function useUpdateProgramTask() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -437,9 +416,7 @@ export function useUpdateProgramTaskResult() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -452,9 +429,7 @@ export function useSubmitProgramTask() {
       programTaskApi.submit(variables.programId, variables.taskId),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -475,9 +450,7 @@ export function useReviewProgramTask() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -670,12 +643,7 @@ export function useUpdateProgramEvent() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.events(variables.programId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -688,15 +656,7 @@ export function useDeleteProgramEvent() {
       programEventApi.delete(variables.programId, variables.programEventId),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.events(variables.programId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.availableEvents(variables.programId),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -717,9 +677,7 @@ export function useAddProgramEventToTask() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
@@ -740,9 +698,7 @@ export function useRemoveProgramEventFromTask() {
       ),
 
     onSuccess: async (_, variables) => {
-      await queryClient.invalidateQueries({
-        queryKey: mentorshipProgramKeys.tasks(variables.programId),
-      });
+      await invalidateProgramTasks(queryClient, variables.programId);
     },
   });
 }
