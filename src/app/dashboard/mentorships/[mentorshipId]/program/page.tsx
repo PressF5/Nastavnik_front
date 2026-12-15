@@ -57,6 +57,24 @@ function formatDate(value: string) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("ru-RU");
 }
 
+function formatDateTime(value: string) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 function isNotFound(error: unknown) {
   return error instanceof ApiError && error.status === 404;
 }
@@ -868,7 +886,7 @@ export default function MentorshipProgramPage() {
                       </p>
                     )}
                     <p className="mt-2 text-xs text-slate-400">
-                      {formatDate(approval.createdAt)}
+                      {formatDateTime(approval.createdAt)}
                     </p>
                   </div>
                 ))}
@@ -923,7 +941,7 @@ export default function MentorshipProgramPage() {
                         </p>
 
                         <span className="text-xs text-slate-400">
-                          {formatDate(item.createdAt)}
+                          {formatDateTime(item.createdAt)}
                         </span>
                       </div>
 
