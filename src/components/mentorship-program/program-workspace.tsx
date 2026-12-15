@@ -173,7 +173,7 @@ function DeficitCard({
   const targetDeficitId = searchParams.get("deficitId");
 
   useEffect(() => {
-    if (Number(targetDeficitId) !== deficit.id) {
+    if (!targetDeficitId || Number(targetDeficitId) !== deficit.id) {
       return;
     }
 
@@ -2271,13 +2271,25 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
       return;
     }
 
-    const taskElement = document.getElementById(`program-task-${targetTaskId}`);
+    // Если требуется открыть вложенный элемент задачи,
+    // прокрутку выполнит соответствующий дочерний компонент.
+    if (searchParams.has("materialId") || searchParams.has("taskEventId")) {
+      return;
+    }
+
+    const taskId = Number(targetTaskId);
+
+    if (!Number.isInteger(taskId) || taskId <= 0) {
+      return;
+    }
+
+    const taskElement = document.getElementById(`program-task-${taskId}`);
 
     taskElement?.scrollIntoView({
       behavior: "smooth",
       block: "center",
     });
-  }, [targetTaskId, tasksQuery.isSuccess, tasksQuery.data]);
+  }, [targetTaskId, searchParams, tasksQuery.isSuccess, tasksQuery.data]);
 
   const [deficitForm, setDeficitForm] =
     useState<SaveProfessionalDeficitRequest>({
