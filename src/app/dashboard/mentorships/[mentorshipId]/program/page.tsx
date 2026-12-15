@@ -88,6 +88,8 @@ export default function MentorshipProgramPage() {
   const [stages, setStages] = useState<ProgramStage[]>([]);
   const [initializedProgramId, setInitializedProgramId] = useState(0);
 
+  const [reviewComment, setReviewComment] = useState("");
+
   const program = programQuery.data;
 
   useEffect(() => {
@@ -211,21 +213,30 @@ export default function MentorshipProgramPage() {
   function handleReview(decision: "APPROVED" | "REVISION_REQUESTED") {
     if (!program) return;
 
+    const comment = reviewComment.trim();
+
+    if (decision === "REVISION_REQUESTED" && !comment) {
+      toast.error("Укажите причину возврата программы на доработку.");
+      return;
+    }
+
     reviewMutation.mutate(
       {
         programId: program.id,
         request: {
           decision,
-          comment: null,
+          comment: comment || null,
         },
       },
       {
-        onSuccess: () =>
+        onSuccess: () => {
           toast.success(
             decision === "APPROVED"
               ? "ППН согласована."
               : "ППН возвращена на доработку.",
-          ),
+          );
+          setReviewComment("");
+        },
         onError: (error) => toast.error(error.message),
       },
     );
@@ -596,6 +607,21 @@ export default function MentorshipProgramPage() {
                 Проверьте содержание программы и согласуйте её либо верните
                 наставнику на доработку.
               </p>
+
+              <div className="mt-4">
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Комментарий к решению
+                </label>
+
+                <textarea
+                  value={reviewComment}
+                  onChange={(event) => setReviewComment(event.target.value)}
+                  rows={3}
+                  maxLength={5000}
+                  placeholder="Укажите замечания к программе. При возврате на доработку комментарий обязателен."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
 
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
