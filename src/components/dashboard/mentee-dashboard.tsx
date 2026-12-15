@@ -544,6 +544,23 @@ export function MenteeDashboard() {
                     <UserRound size={17} />
                     Посмотреть анкету наставника
                   </button>
+                  {mentorshipQuery.data?.status === "ACCEPTED" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const mentorship = mentorshipQuery.data;
+
+                        if (mentorship) {
+                          router.push(
+                            `/dashboard/mentorships/${mentorship.id}/program`,
+                          );
+                        }
+                      }}
+                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#457B9D]/30 bg-[#457B9D]/5 px-4 py-2.5 text-sm font-medium text-[#1D3557] transition hover:bg-[#457B9D]/10"
+                    >
+                      Открыть программу ППН
+                    </button>
+                  )}
                 </div>
               </article>
             )}

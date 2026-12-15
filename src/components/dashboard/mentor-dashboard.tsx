@@ -796,6 +796,17 @@ export function MentorDashboard() {
                         <UserRound size={16} />
                         Посмотреть анкету
                       </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            `/dashboard/mentorships/${item.id}/program`,
+                          )
+                        }
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#457B9D]/30 bg-[#457B9D]/5 px-4 py-2.5 text-sm font-medium text-[#1D3557] transition hover:bg-[#457B9D]/10"
+                      >
+                        Открыть программу ППН
+                      </button>
 
                       <button
                         type="button"

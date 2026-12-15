@@ -331,7 +331,18 @@ export function useReviewProfessionalDeficit() {
       ),
 
     onSuccess: async (_, variables) => {
-      await invalidateProgramTasks(queryClient, variables.programId);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: mentorshipProgramKeys.deficits(variables.programId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: mentorshipProgramKeys.deficitReviews(
+            variables.programId,
+            variables.deficitId,
+          ),
+        }),
+        invalidateProgramTasks(queryClient, variables.programId),
+      ]);
     },
   });
 }
@@ -643,7 +654,12 @@ export function useUpdateProgramEvent() {
       ),
 
     onSuccess: async (_, variables) => {
-      await invalidateProgramTasks(queryClient, variables.programId);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: mentorshipProgramKeys.events(variables.programId),
+        }),
+        invalidateProgramTasks(queryClient, variables.programId),
+      ]);
     },
   });
 }
@@ -656,7 +672,15 @@ export function useDeleteProgramEvent() {
       programEventApi.delete(variables.programId, variables.programEventId),
 
     onSuccess: async (_, variables) => {
-      await invalidateProgramTasks(queryClient, variables.programId);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: mentorshipProgramKeys.events(variables.programId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: mentorshipProgramKeys.availableEvents(variables.programId),
+        }),
+        invalidateProgramTasks(queryClient, variables.programId),
+      ]);
     },
   });
 }
