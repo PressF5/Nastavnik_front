@@ -2,27 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { apiFetch } from "@/lib/api-client";
-import { useAuthStore, type AuthUser } from "@/store/auth-store";
-
-type RefreshResponse = AuthUser & {
-  accessToken: string;
-};
-
-// Не допускаем параллельных запросов восстановления сессии.
-let refreshRequest: Promise<RefreshResponse> | null = null;
-
-function refreshSession(): Promise<RefreshResponse> {
-  if (!refreshRequest) {
-    refreshRequest = apiFetch<RefreshResponse>("/api/auth/refresh", {
-      method: "POST",
-    }).finally(() => {
-      refreshRequest = null;
-    });
-  }
-
-  return refreshRequest;
-}
+import { refreshSession } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth-store";
 
 export function AuthInitializer() {
   const pathname = usePathname();
@@ -59,7 +40,9 @@ export function AuthInitializer() {
 
     void refreshSession()
       .then((response) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
 
         const { accessToken, ...user } = response;
 
@@ -70,9 +53,11 @@ export function AuthInitializer() {
         }
       })
       .catch(() => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
 
-        useAuthStore.getState().setInitialized(true);
+        useAuthStore.getState().clearAuth();
 
         if (isDashboardPage) {
           router.replace("/login");
