@@ -163,10 +163,6 @@ export default function UsersPage() {
     user?.role === "MSU_ADMIN" ||
     user?.role === "OO_ADMIN";
 
-  if (!isInitialized || !user || !canAccess) {
-    return null;
-  }
-
   useEffect(() => {
     if (!isInitialized) {
       return;
@@ -274,6 +270,10 @@ export default function UsersPage() {
       });
     },
   });
+
+  if (!isInitialized || !user || !canAccess) {
+    return null;
+  }
 
   function applyFilters(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
