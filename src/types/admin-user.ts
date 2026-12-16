@@ -69,3 +69,22 @@ export type AdminUsersPage = {
   last: boolean;
   empty: boolean;
 };
+
+export type MentorshipStatus =
+  "PENDING" | "ACCEPTED" | "REJECTED" | "ENDED" | "EXPIRED";
+
+export type AdminUserMentorship = {
+  mentorshipId: number;
+  academicYearId: number;
+  academicYearName: string;
+  status: MentorshipStatus;
+  createdAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  relatedUserId: number;
+  relatedUserFirstName: string;
+  relatedUserLastName: string;
+  relatedUserMiddleName: string | null;
+  relatedUserRole: AdminUserRole;
+  relatedUserEducationalOrganizationName: string | null;
+};

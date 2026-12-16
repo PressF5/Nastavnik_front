@@ -30,6 +30,7 @@ import type {
   AdminUserProfile,
   AdminUsersPage,
   AdminUserRole,
+  AdminUserMentorship,
 } from "@/types/admin-user";
 
 const inputClass =
@@ -242,6 +243,17 @@ export default function UsersPage() {
         `/api/admin/users/${selectedUser!.id}/profile`,
       ),
     enabled: selectedUser !== null,
+  });
+
+  const mentorshipsQuery = useQuery({
+    queryKey: ["admin-user-mentorships", selectedUser?.id],
+    queryFn: () =>
+      apiFetch<AdminUserMentorship[]>(
+        `/api/admin/users/${selectedUser!.id}/mentorships`,
+      ),
+    enabled:
+      selectedUser !== null &&
+      (selectedUser.role === "MENTOR" || selectedUser.role === "MENTEE"),
   });
 
   const resetPasswordMutation = useMutation({
@@ -643,7 +655,13 @@ export default function UsersPage() {
                   </button>
                 </div>
               ) : profileQuery.data ? (
-                <UserProfileContent profile={profileQuery.data} />
+                <UserProfileContent
+                  profile={profileQuery.data}
+                  mentorships={mentorshipsQuery.data ?? []}
+                  mentorshipsLoading={mentorshipsQuery.isPending}
+                  mentorshipsError={mentorshipsQuery.isError}
+                  onRetryMentorships={() => void mentorshipsQuery.refetch()}
+                />
               ) : null}
             </div>
 
@@ -863,7 +881,53 @@ export default function UsersPage() {
   );
 }
 
-function UserProfileContent({ profile }: { profile: AdminUserProfile }) {
+function UserProfileContent({
+  profile,
+  mentorships,
+  mentorshipsLoading,
+  mentorshipsError,
+  onRetryMentorships,
+}: {
+  profile: AdminUserProfile;
+  mentorships: AdminUserMentorship[];
+  mentorshipsLoading: boolean;
+  mentorshipsError: boolean;
+  onRetryMentorships: () => void;
+}) {
+  function mentorshipStatusLabel(status: AdminUserMentorship["status"]) {
+    switch (status) {
+      case "PENDING":
+        return "Ожидает согласования";
+      case "ACCEPTED":
+        return "Действует";
+      case "REJECTED":
+        return "Отклонена";
+      case "ENDED":
+        return "Завершена";
+      case "EXPIRED":
+        return "Истёк срок";
+    }
+  }
+
+  function mentorshipStatusClass(status: AdminUserMentorship["status"]) {
+    switch (status) {
+      case "PENDING":
+        return "bg-amber-50 text-amber-700";
+      case "ACCEPTED":
+        return "bg-emerald-50 text-emerald-700";
+      case "REJECTED":
+        return "bg-red-50 text-red-700";
+      case "ENDED":
+        return "bg-slate-100 text-slate-700";
+      case "EXPIRED":
+        return "bg-orange-50 text-orange-700";
+    }
+  }
+
+  const isMentor = profile.role === "MENTOR";
+  const hasMentorshipHistory =
+    profile.role === "MENTOR" || profile.role === "MENTEE";
+
   return (
     <div className="space-y-6">
       <section>
@@ -937,6 +1001,118 @@ function UserProfileContent({ profile }: { profile: AdminUserProfile }) {
           />
         </div>
       </section>
+
+      {hasMentorshipHistory && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-semibold text-[#1D3557]">
+                История наставничества
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                {isMentor
+                  ? "Наставляемые пользователя по учебным годам."
+                  : "Наставники пользователя по учебным годам."}
+              </p>
+            </div>
+
+            <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600">
+              Всего связей: {mentorships.length}
+            </span>
+          </div>
+
+          {mentorshipsLoading ? (
+            <div className="flex min-h-24 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm text-slate-500">
+              <LoaderCircle size={18} className="animate-spin" />
+              Загружаем историю наставничества...
+            </div>
+          ) : mentorshipsError ? (
+            <div className="rounded-xl border border-red-200 p-4">
+              <p role="alert" className="text-sm text-red-700">
+                Не удалось загрузить историю наставничества.
+              </p>
+
+              <button
+                type="button"
+                onClick={onRetryMentorships}
+                className={`${secondaryButton} mt-3`}
+              >
+                Повторить
+              </button>
+            </div>
+          ) : mentorships.length === 0 ? (
+            <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+              У пользователя пока нет связей наставничества.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {mentorships.map((mentorship) => (
+                <article
+                  key={mentorship.mentorshipId}
+                  className="rounded-xl border border-slate-200 p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#1D3557]">
+                        {mentorship.academicYearName}
+                      </p>
+
+                      <p className="mt-1 text-xs text-slate-500">
+                        {isMentor ? "Наставляемый" : "Наставник"}
+                      </p>
+
+                      <p className="mt-1 wrap-break-word text-sm font-medium text-slate-800">
+                        {mentorship.relatedUserLastName}{" "}
+                        {mentorship.relatedUserFirstName}{" "}
+                        {mentorship.relatedUserMiddleName ?? ""}
+                      </p>
+
+                      {mentorship.relatedUserEducationalOrganizationName && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {mentorship.relatedUserEducationalOrganizationName}
+                        </p>
+                      )}
+                    </div>
+
+                    <span
+                      className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium ${mentorshipStatusClass(mentorship.status)}`}
+                    >
+                      {mentorshipStatusLabel(mentorship.status)}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3">
+                    <div>
+                      <p className="text-xs text-slate-500">Дата создания</p>
+                      <p className="mt-1 text-sm text-slate-700">
+                        {formatDate(mentorship.createdAt)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-500">
+                        Начало наставничества
+                      </p>
+                      <p className="mt-1 text-sm text-slate-700">
+                        {formatDate(mentorship.startedAt)}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-slate-500">
+                        Завершение наставничества
+                      </p>
+                      <p className="mt-1 text-sm text-slate-700">
+                        {formatDate(mentorship.endedAt)}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section>
         <h3 className="mb-3 font-semibold text-[#1D3557]">
