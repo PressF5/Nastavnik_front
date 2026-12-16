@@ -547,14 +547,16 @@ export default function UsersPage() {
                         Профиль
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setUserToReset(item)}
-                        className={`${secondaryButton} flex-1`}
-                      >
-                        <KeyRound size={16} />
-                        Сбросить пароль
-                      </button>
+                      {item.accountStatus === "ACCEPTED" && (
+                        <button
+                          type="button"
+                          onClick={() => setUserToReset(item)}
+                          className={`${secondaryButton} flex-1`}
+                        >
+                          <KeyRound size={16} />
+                          Сбросить пароль
+                        </button>
+                      )}
 
                       {item.accountStatus === "ACCEPTED" && (
                         <button
