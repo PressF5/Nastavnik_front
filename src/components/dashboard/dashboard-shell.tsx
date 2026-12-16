@@ -62,12 +62,14 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
     }
   }
 
-  const pageTitle = !isMounted
-    ? "Панель управления"
-    : pathname === "/dashboard/profile-fields"
-      ? "Конструктор анкет"
-      : pathname === "/dashboard/events"
-        ? "Мероприятия"
+const pageTitle = !isMounted
+  ? "Панель управления"
+  : pathname === "/dashboard/profile-fields"
+    ? "Конструктор анкет"
+    : pathname === "/dashboard/events"
+      ? "Мероприятия"
+      : pathname === "/dashboard/users"
+        ? "Пользователи"
         : pathname.includes("/profile")
           ? "Мой профиль"
           : pathname.includes("/msus/")

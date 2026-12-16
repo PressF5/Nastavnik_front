@@ -1,0 +1,831 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Search,
+  Users,
+  RefreshCw,
+  Eye,
+  KeyRound,
+  X,
+  LoaderCircle,
+  ChevronLeft,
+  ChevronRight,
+  Mail,
+  CalendarDays,
+  Building2,
+  ShieldCheck,
+  Lock,
+  Unlock,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { apiFetch, ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/store/auth-store";
+import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
+
+import type {
+  AccountStatus,
+  AdminUserListItem,
+  AdminUserProfile,
+  AdminUsersPage,
+  AdminUserRole,
+} from "@/types/admin-user";
+
+const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20";
+
+const secondaryButton =
+  "inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+
+const primaryButton =
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#27476f] disabled:cursor-not-allowed disabled:opacity-50";
+
+const pageSize = 20;
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiError || error instanceof Error) {
+    return error.message;
+  }
+
+  return "Произошла непредвиденная ошибка.";
+}
+
+function roleLabel(role: AdminUserRole): string {
+  switch (role) {
+    case "REGION_ADMIN":
+      return "Администратор региона";
+    case "MSU_ADMIN":
+      return "Администратор МСУ";
+    case "OO_ADMIN":
+      return "Администратор ОО";
+    case "MENTOR":
+      return "Наставник";
+    case "MENTEE":
+      return "Наставляемый";
+  }
+}
+
+function statusLabel(status: AccountStatus): string {
+  switch (status) {
+    case "PENDING":
+      return "Ожидает подтверждения";
+    case "ACCEPTED":
+      return "Подтверждён";
+    case "REJECTED":
+      return "Отклонён";
+  }
+}
+
+function statusClass(status: AccountStatus): string {
+  switch (status) {
+    case "PENDING":
+      return "bg-amber-50 text-amber-700";
+    case "ACCEPTED":
+      return "bg-emerald-50 text-emerald-700";
+    case "REJECTED":
+      return "bg-red-50 text-red-700";
+  }
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) {
+    return "Не указано";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Не указано";
+  }
+
+  return date.toLocaleDateString("ru-RU");
+}
+
+function getProfileValue(value: AdminUserProfile["profileValues"][number]) {
+  switch (value.fieldType) {
+    case "TEXT":
+    case "TEXTAREA":
+      return value.valueText || "Не указано";
+
+    case "NUMBER":
+      return value.valueNumber === null
+        ? "Не указано"
+        : String(value.valueNumber);
+
+    case "DATE":
+      return formatDate(value.valueDate);
+
+    case "BOOLEAN":
+      return value.valueBoolean === null
+        ? "Не указано"
+        : value.valueBoolean
+          ? "Да"
+          : "Нет";
+
+    case "SELECT":
+    case "MULTISELECT":
+      return value.selectedOptions.length > 0
+        ? value.selectedOptions.map((option) => option.label).join(", ")
+        : "Не указано";
+  }
+}
+
+export default function UsersPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const user = useAuthStore((state) => state.user);
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+
+  const [role, setRole] = useState("");
+  const [status, setStatus] = useState("");
+  const [blocked, setBlocked] = useState("");
+
+  const [page, setPage] = useState(0);
+
+  const [selectedUser, setSelectedUser] = useState<AdminUserListItem | null>(
+    null,
+  );
+
+  const [userToReset, setUserToReset] = useState<AdminUserListItem | null>(
+    null,
+  );
+
+  const canAccess =
+    user?.role === "REGION_ADMIN" ||
+    user?.role === "MSU_ADMIN" ||
+    user?.role === "OO_ADMIN";
+
+  const availableRoles: AdminUserRole[] =
+    user?.role === "REGION_ADMIN"
+      ? ["MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"]
+      : user?.role === "MSU_ADMIN"
+        ? ["OO_ADMIN", "MENTOR", "MENTEE"]
+        : ["MENTOR", "MENTEE"];
+
+  const usersQuery = useQuery({
+    queryKey: ["admin-users", user?.id, search, role, status, blocked, page],
+    queryFn: () =>
+      apiFetch<AdminUsersPage>("/api/admin/users", {
+        params: {
+          search: search || undefined,
+          role: role || undefined,
+          status: status || undefined,
+          blocked: blocked === "" ? undefined : blocked === "true",
+          page,
+          size: pageSize,
+        },
+      }),
+    enabled: isInitialized && Boolean(user) && canAccess,
+  });
+
+  const profileQuery = useQuery({
+    queryKey: ["admin-user-profile", selectedUser?.id],
+    queryFn: () =>
+      apiFetch<AdminUserProfile>(
+        `/api/admin/users/${selectedUser!.id}/profile`,
+      ),
+    enabled: selectedUser !== null,
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: (userId: number) =>
+      apiFetch<void>(`/api/admin/users/${userId}/reset-password`, {
+        method: "POST",
+      }),
+
+    onSuccess: async () => {
+      toast.success("Пароль пользователя сброшен.", {
+        description:
+          "Временный пароль: Password123! Пользователь должен сменить его при следующем входе.",
+        duration: 10000,
+      });
+
+      setUserToReset(null);
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-users"],
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось сбросить пароль.", {
+        description: getErrorMessage(error),
+      });
+    },
+  });
+
+  function applyFilters(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSearch(searchInput.trim());
+    setPage(0);
+  }
+
+  function clearFilters() {
+    setSearchInput("");
+    setSearch("");
+    setRole("");
+    setStatus("");
+    setBlocked("");
+    setPage(0);
+  }
+
+  if (!isInitialized) {
+    return null;
+  }
+
+  if (!user) {
+    router.replace("/login");
+    return null;
+  }
+
+  if (!canAccess) {
+    router.replace("/dashboard");
+    return null;
+  }
+
+  const users = usersQuery.data?.content ?? [];
+  const totalPages = usersQuery.data?.totalPages ?? 0;
+  const totalElements = usersQuery.data?.totalElements ?? 0;
+
+  return (
+    <main className="min-w-0 bg-[#F8F9FA] p-4 text-slate-900 sm:p-8">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <DashboardPageHeader
+          title="Пользователи"
+          description="Просмотр учётных записей и управление доступом пользователей в пределах вашей организационной области."
+          action={
+            <button
+              type="button"
+              onClick={() => void usersQuery.refetch()}
+              disabled={usersQuery.isFetching}
+              className={secondaryButton}
+            >
+              <RefreshCw
+                size={16}
+                className={usersQuery.isFetching ? "animate-spin" : ""}
+              />
+              Обновить
+            </button>
+          }
+        />
+
+        <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D]">
+              <Users size={21} />
+            </div>
+
+            <div>
+              <h2 className="font-semibold text-[#1D3557]">
+                Реестр пользователей
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Всего найдено: {totalElements}
+              </p>
+            </div>
+          </div>
+
+          <form
+            onSubmit={applyFilters}
+            className="grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-2 xl:grid-cols-4"
+          >
+            <div className="flex gap-2 xl:col-span-1">
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="ФИО или email"
+                className={inputClass}
+              />
+
+              <button
+                type="submit"
+                aria-label="Найти пользователя"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#1D3557] px-3 text-white hover:bg-[#27476f]"
+              >
+                <Search size={18} />
+              </button>
+            </div>
+
+            <select
+              value={role}
+              onChange={(event) => {
+                setRole(event.target.value);
+                setPage(0);
+              }}
+              className={inputClass}
+            >
+              <option value="">Все роли</option>
+              {availableRoles.map((item) => (
+                <option key={item} value={item}>
+                  {roleLabel(item)}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(0);
+              }}
+              className={inputClass}
+            >
+              <option value="">Все статусы</option>
+              <option value="PENDING">Ожидает подтверждения</option>
+              <option value="ACCEPTED">Подтверждён</option>
+              <option value="REJECTED">Отклонён</option>
+            </select>
+
+            <select
+              value={blocked}
+              onChange={(event) => {
+                setBlocked(event.target.value);
+                setPage(0);
+              }}
+              className={inputClass}
+            >
+              <option value="">Любой статус блокировки</option>
+              <option value="false">Не заблокирован</option>
+              <option value="true">Заблокирован</option>
+            </select>
+
+            <div className="flex justify-end md:col-span-2 xl:col-span-4">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-sm font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-slate-800"
+              >
+                Сбросить фильтры
+              </button>
+            </div>
+          </form>
+
+          {usersQuery.isPending ? (
+            <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
+              <LoaderCircle size={19} className="animate-spin" />
+              Загружаем пользователей...
+            </div>
+          ) : usersQuery.isError ? (
+            <div className="py-12 text-center">
+              <p role="alert" className="text-sm text-red-700">
+                Не удалось загрузить пользователей:{" "}
+                {getErrorMessage(usersQuery.error)}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => void usersQuery.refetch()}
+                className={`${secondaryButton} mt-4`}
+              >
+                Повторить
+              </button>
+            </div>
+          ) : users.length === 0 ? (
+            <div className="py-16 text-center">
+              <Users className="mx-auto size-10 text-slate-300" />
+              <p className="mt-3 font-medium text-[#1D3557]">
+                Пользователи не найдены
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                Измените параметры поиска или фильтры.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {users.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-4 transition hover:border-[#457B9D]/50 hover:shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="wrap-break-word font-semibold text-[#1D3557]">
+                          {item.lastName} {item.firstName}{" "}
+                          {item.middleName ?? ""}
+                        </h3>
+
+                        <p className="mt-1 break-all text-sm text-slate-500">
+                          {item.email}
+                        </p>
+                      </div>
+
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E8F0F5] font-semibold text-[#1D3557]">
+                        {item.firstName.charAt(0)}
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+                        {roleLabel(item.role)}
+                      </span>
+
+                      <span
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${statusClass(item.accountStatus)}`}
+                      >
+                        {statusLabel(item.accountStatus)}
+                      </span>
+
+                      <span
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                          item.isBlock
+                            ? "bg-red-50 text-red-700"
+                            : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {item.isBlock ? "Заблокирован" : "Активен"}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex-1 space-y-2 text-sm text-slate-600">
+                      {item.msuName && (
+                        <p className="flex items-start gap-2">
+                          <Building2
+                            size={16}
+                            className="mt-0.5 shrink-0 text-slate-400"
+                          />
+                          <span>{item.msuName}</span>
+                        </p>
+                      )}
+
+                      {item.educationalOrganizationName && (
+                        <p className="flex items-start gap-2">
+                          <Building2
+                            size={16}
+                            className="mt-0.5 shrink-0 text-slate-400"
+                          />
+                          <span>{item.educationalOrganizationName}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUser(item)}
+                        className={`${secondaryButton} flex-1`}
+                      >
+                        <Eye size={16} />
+                        Профиль
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setUserToReset(item)}
+                        className={`${secondaryButton} flex-1`}
+                      >
+                        <KeyRound size={16} />
+                        Сбросить пароль
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5 text-sm text-slate-600">
+                <span>
+                  Показано {users.length} из {totalElements}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    disabled={page <= 0 || usersQuery.isFetching}
+                    onClick={() =>
+                      setPage((current) => Math.max(0, current - 1))
+                    }
+                  >
+                    <ChevronLeft size={16} />
+                    Назад
+                  </button>
+
+                  <span className="whitespace-nowrap">
+                    {page + 1} из {Math.max(1, totalPages)}
+                  </span>
+
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    disabled={page >= totalPages - 1 || usersQuery.isFetching}
+                    onClick={() => setPage((current) => current + 1)}
+                  >
+                    Вперёд
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* Модальное окно подробного профиля */}
+      {selectedUser && (
+        <div
+          className="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/50 p-3 sm:p-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedUser(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="user-profile-title"
+            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+          >
+            <div className="flex items-start justify-between border-b border-slate-200 p-5 sm:p-6">
+              <div>
+                <h2
+                  id="user-profile-title"
+                  className="text-lg font-semibold text-[#1D3557]"
+                >
+                  Профиль пользователя
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Подробная информация и данные анкеты.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                aria-label="Закрыть профиль"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 sm:p-6">
+              {profileQuery.isPending ? (
+                <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-500">
+                  <LoaderCircle size={19} className="animate-spin" />
+                  Загружаем профиль...
+                </div>
+              ) : profileQuery.isError ? (
+                <div className="py-10 text-center">
+                  <p className="text-sm text-red-700">
+                    Не удалось загрузить профиль:{" "}
+                    {getErrorMessage(profileQuery.error)}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => void profileQuery.refetch()}
+                    className={`${secondaryButton} mt-4`}
+                  >
+                    Повторить
+                  </button>
+                </div>
+              ) : profileQuery.data ? (
+                <UserProfileContent profile={profileQuery.data} />
+              ) : null}
+            </div>
+
+            <div className="flex justify-end border-t border-slate-200 p-4">
+              <button
+                type="button"
+                onClick={() => setSelectedUser(null)}
+                className={secondaryButton}
+              >
+                Закрыть
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Подтверждение сброса пароля */}
+      {userToReset && (
+        <div
+          className="fixed inset-0 z-80 flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !resetPasswordMutation.isPending
+            ) {
+              setUserToReset(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-password-title"
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <KeyRound size={21} />
+              </div>
+
+              <button
+                type="button"
+                disabled={resetPasswordMutation.isPending}
+                onClick={() => setUserToReset(null)}
+                aria-label="Закрыть окно"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <h2
+              id="reset-password-title"
+              className="mt-4 text-lg font-semibold text-[#1D3557]"
+            >
+              Сбросить пароль?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Для пользователя{" "}
+              <strong>
+                {userToReset.lastName} {userToReset.firstName}
+              </strong>{" "}
+              будет установлен временный пароль.
+            </p>
+
+            <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-900">
+              <p>
+                Временный пароль: <strong>Password123!</strong>
+              </p>
+              <p className="mt-1">
+                Все предыдущие refresh-токены будут отозваны. При следующем
+                входе пользователь обязан установить новый пароль.
+              </p>
+            </div>
+
+            {resetPasswordMutation.isError && (
+              <p role="alert" className="mt-3 text-sm text-red-700">
+                {getErrorMessage(resetPasswordMutation.error)}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={resetPasswordMutation.isPending}
+                onClick={() => setUserToReset(null)}
+                className={secondaryButton}
+              >
+                Отмена
+              </button>
+
+              <button
+                type="button"
+                disabled={resetPasswordMutation.isPending}
+                onClick={() => resetPasswordMutation.mutate(userToReset.id)}
+                className={primaryButton}
+              >
+                {resetPasswordMutation.isPending ? (
+                  <LoaderCircle size={17} className="animate-spin" />
+                ) : (
+                  <KeyRound size={17} />
+                )}
+                Подтвердить сброс
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function UserProfileContent({ profile }: { profile: AdminUserProfile }) {
+  return (
+    <div className="space-y-6">
+      <section>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-[#E8F0F5] px-2.5 py-1.5 text-xs font-medium text-[#1D3557]">
+            {roleLabel(profile.role)}
+          </span>
+
+          <span
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${statusClass(profile.accountStatus)}`}
+          >
+            {statusLabel(profile.accountStatus)}
+          </span>
+
+          <span
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+              profile.isBlock
+                ? "bg-red-50 text-red-700"
+                : "bg-emerald-50 text-emerald-700"
+            }`}
+          >
+            {profile.isBlock ? "Заблокирован" : "Активен"}
+          </span>
+        </div>
+
+        <h3 className="mt-4 text-xl font-semibold text-[#1D3557]">
+          {profile.lastName} {profile.firstName} {profile.middleName ?? ""}
+        </h3>
+      </section>
+
+      <section>
+        <h3 className="mb-3 font-semibold text-[#1D3557]">
+          Основная информация
+        </h3>
+
+        <div className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2">
+          <ProfileItem
+            icon={<Mail size={16} />}
+            label="Email"
+            value={profile.email}
+          />
+
+          <ProfileItem
+            icon={<CalendarDays size={16} />}
+            label="Дата рождения"
+            value={formatDate(profile.birthDate)}
+          />
+
+          <ProfileItem
+            icon={<Building2 size={16} />}
+            label="Регион"
+            value={profile.regionName}
+          />
+
+          <ProfileItem
+            icon={<Building2 size={16} />}
+            label="Муниципальное управление"
+            value={profile.msuName}
+          />
+
+          <ProfileItem
+            icon={<Building2 size={16} />}
+            label="Образовательная организация"
+            value={profile.educationalOrganizationName}
+          />
+
+          <ProfileItem
+            icon={<ShieldCheck size={16} />}
+            label="Дата регистрации"
+            value={formatDate(profile.createdAt)}
+          />
+        </div>
+      </section>
+
+      <section>
+        <h3 className="mb-3 font-semibold text-[#1D3557]">
+          Анкета пользователя
+        </h3>
+
+        {profile.profileValues.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+            Пользователь пока не заполнил динамические поля анкеты.
+          </p>
+        ) : (
+          <div className="grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-2">
+            {profile.profileValues.map((value) => (
+              <div key={value.id} className="min-w-0">
+                <p className="text-xs font-medium text-slate-500">
+                  {value.profileFieldName}
+                </p>
+
+                <p className="mt-1 wrap-break-word whitespace-pre-wrap text-sm font-medium text-slate-800">
+                  {getProfileValue(value)}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ProfileItem({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | null | undefined;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <span className="mt-0.5 shrink-0 text-slate-400">{icon}</span>
+
+      <div className="min-w-0">
+        <p className="text-xs text-slate-500">{label}</p>
+        <p className="mt-1 wrap-break-word text-sm font-medium text-slate-800">
+          {value || "Не указано"}
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,71 @@
+export type AdminUserRole =
+  "REGION_ADMIN" | "MSU_ADMIN" | "OO_ADMIN" | "MENTOR" | "MENTEE";
+
+export type AccountStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+
+export type AdminUserListItem = {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  middleName: string | null;
+  isBlock: boolean;
+  role: AdminUserRole;
+  accountStatus: AccountStatus;
+  educationalOrganizationName: string | null;
+  msuName: string | null;
+};
+
+export type AdminUserProfile = {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  middleName: string | null;
+  birthDate: string;
+  role: AdminUserRole;
+  accountStatus: AccountStatus;
+  isBlock: boolean;
+  regionName: string | null;
+  msuName: string | null;
+  educationalOrganizationName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  profileValues: AdminUserProfileValue[];
+};
+
+export type AdminUserProfileValue = {
+  id: number;
+  profileFieldId: number;
+  profileFieldName: string;
+  fieldType:
+    | "TEXT"
+    | "TEXTAREA"
+    | "NUMBER"
+    | "DATE"
+    | "BOOLEAN"
+    | "SELECT"
+    | "MULTISELECT";
+  valueText: string | null;
+  valueNumber: number | null;
+  valueBoolean: boolean | null;
+  valueDate: string | null;
+  selectedOptions: {
+    id: number;
+    value: string;
+    label: string;
+  }[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminUsersPage = {
+  content: AdminUserListItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+};

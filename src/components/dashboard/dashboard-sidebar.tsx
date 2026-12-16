@@ -155,6 +155,11 @@ export function DashboardSidebar({
             ? profileRoleNavigation
             : regionNavigation;
 
+  const canManageUsers =
+    user?.role === "REGION_ADMIN" ||
+    user?.role === "MSU_ADMIN" ||
+    user?.role === "OO_ADMIN";
+
   const {
     section,
     setSection,
@@ -279,6 +284,34 @@ export function DashboardSidebar({
               </button>
             );
           })}
+
+          {canManageUsers && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+
+                if (pathname !== "/dashboard/users") {
+                  router.push("/dashboard/users");
+                }
+              }}
+              aria-current={
+                pathname === "/dashboard/users" ? "page" : undefined
+              }
+              title={collapsed ? "Пользователи" : undefined}
+              className={[
+                "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition",
+                collapsed ? "lg:justify-center lg:px-2" : "",
+                pathname === "/dashboard/users"
+                  ? "bg-[#E8F0F5] font-semibold text-[#1D3557]"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+              ].join(" ")}
+            >
+              <Users size={19} className="shrink-0" />
+
+              <span className={collapsed ? "lg:hidden" : ""}>Пользователи</span>
+            </button>
+          )}
 
           {(user?.role === "REGION_ADMIN" || user?.role === "MSU_ADMIN") && (
             <button
