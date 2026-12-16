@@ -88,3 +88,20 @@ export type AdminUserMentorship = {
   relatedUserRole: AdminUserRole;
   relatedUserEducationalOrganizationName: string | null;
 };
+
+export type AdminUserAuditLog = {
+  id: number;
+  action: string;
+  createdAt: string;
+  actorId: number | null;
+  actorFirstName: string | null;
+  actorLastName: string | null;
+  actorMiddleName: string | null;
+  actorRole: AdminUserRole | null;
+  oldAccountStatus: AccountStatus | null;
+  newAccountStatus: AccountStatus | null;
+  oldIsBlocked: boolean | null;
+  newIsBlocked: boolean | null;
+  comment: string | null;
+  source: "USER" | "SYSTEM";
+};

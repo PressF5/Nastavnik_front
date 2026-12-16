@@ -31,6 +31,7 @@ import type {
   AdminUsersPage,
   AdminUserRole,
   AdminUserMentorship,
+  AdminUserAuditLog,
 } from "@/types/admin-user";
 
 const inputClass =
@@ -227,6 +228,10 @@ export default function UsersPage() {
       await queryClient.invalidateQueries({
         queryKey: ["admin-user-profile", variables.userId],
       });
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-user-audit-history", variables.userId],
+      });
     },
 
     onError: (error) => {
@@ -256,13 +261,22 @@ export default function UsersPage() {
       (selectedUser.role === "MENTOR" || selectedUser.role === "MENTEE"),
   });
 
+  const auditHistoryQuery = useQuery({
+    queryKey: ["admin-user-audit-history", selectedUser?.id],
+    queryFn: () =>
+      apiFetch<AdminUserAuditLog[]>(
+        `/api/admin/users/${selectedUser!.id}/audit-history`,
+      ),
+    enabled: selectedUser !== null,
+  });
+
   const resetPasswordMutation = useMutation({
     mutationFn: (userId: number) =>
       apiFetch<void>(`/api/admin/users/${userId}/reset-password`, {
         method: "POST",
       }),
 
-    onSuccess: async () => {
+    onSuccess: async (_, userId) => {
       toast.success("Пароль пользователя сброшен.", {
         description:
           "Временный пароль: Password123! Пользователь должен сменить его при следующем входе.",
@@ -273,6 +287,10 @@ export default function UsersPage() {
 
       await queryClient.invalidateQueries({
         queryKey: ["admin-users"],
+      });
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-user-audit-history", userId],
       });
     },
 
@@ -661,6 +679,10 @@ export default function UsersPage() {
                   mentorshipsLoading={mentorshipsQuery.isPending}
                   mentorshipsError={mentorshipsQuery.isError}
                   onRetryMentorships={() => void mentorshipsQuery.refetch()}
+                  auditHistory={auditHistoryQuery.data ?? []}
+                  auditHistoryLoading={auditHistoryQuery.isPending}
+                  auditHistoryError={auditHistoryQuery.isError}
+                  onRetryAuditHistory={() => void auditHistoryQuery.refetch()}
                 />
               ) : null}
             </div>
@@ -887,12 +909,20 @@ function UserProfileContent({
   mentorshipsLoading,
   mentorshipsError,
   onRetryMentorships,
+  auditHistory,
+  auditHistoryLoading,
+  auditHistoryError,
+  onRetryAuditHistory,
 }: {
   profile: AdminUserProfile;
   mentorships: AdminUserMentorship[];
   mentorshipsLoading: boolean;
   mentorshipsError: boolean;
   onRetryMentorships: () => void;
+  auditHistory: AdminUserAuditLog[];
+  auditHistoryLoading: boolean;
+  auditHistoryError: boolean;
+  onRetryAuditHistory: () => void;
 }) {
   function mentorshipStatusLabel(status: AdminUserMentorship["status"]) {
     switch (status) {
@@ -922,6 +952,65 @@ function UserProfileContent({
       case "EXPIRED":
         return "bg-orange-50 text-orange-700";
     }
+  }
+
+  function auditActionLabel(action: string) {
+    switch (action) {
+      case "APPROVED":
+        return "Заявка подтверждена";
+      case "REJECTED":
+        return "Заявка отклонена";
+      case "APPROVAL_RESTORED":
+        return "Подтверждение восстановлено";
+      case "ACCOUNT_BLOCKED":
+        return "Аккаунт заблокирован";
+      case "ACCOUNT_UNBLOCKED":
+        return "Аккаунт разблокирован";
+      case "PASSWORD_RESET":
+        return "Пароль сброшен";
+      default:
+        return action;
+    }
+  }
+
+  function auditActionClass(action: string) {
+    switch (action) {
+      case "APPROVED":
+      case "APPROVAL_RESTORED":
+      case "ACCOUNT_UNBLOCKED":
+        return "bg-emerald-50 text-emerald-700";
+
+      case "REJECTED":
+      case "ACCOUNT_BLOCKED":
+        return "bg-red-50 text-red-700";
+
+      case "PASSWORD_RESET":
+        return "bg-amber-50 text-amber-700";
+
+      default:
+        return "bg-slate-100 text-slate-700";
+    }
+  }
+
+  function auditAccountStatusLabel(status: AccountStatus | null) {
+    if (!status) return "—";
+
+    switch (status) {
+      case "PENDING":
+        return "Ожидает подтверждения";
+      case "ACCEPTED":
+        return "Подтверждён";
+      case "REJECTED":
+        return "Отклонён";
+    }
+  }
+
+  function auditActorName(record: AdminUserAuditLog) {
+    if (!record.actorId) return "Система";
+
+    return [record.actorLastName, record.actorFirstName, record.actorMiddleName]
+      .filter(Boolean)
+      .join(" ");
   }
 
   const isMentor = profile.role === "MENTOR";
@@ -1113,6 +1202,119 @@ function UserProfileContent({
           )}
         </section>
       )}
+
+      <section>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold text-[#1D3557]">История действий</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Изменения статуса, блокировки и пароля учётной записи.
+            </p>
+          </div>
+
+          <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-600">
+            Записей: {auditHistory.length}
+          </span>
+        </div>
+
+        {auditHistoryLoading ? (
+          <div className="flex min-h-24 items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm text-slate-500">
+            <LoaderCircle size={18} className="animate-spin" />
+            Загружаем историю действий...
+          </div>
+        ) : auditHistoryError ? (
+          <div className="rounded-xl border border-red-200 p-4">
+            <p role="alert" className="text-sm text-red-700">
+              Не удалось загрузить историю действий.
+            </p>
+
+            <button
+              type="button"
+              onClick={onRetryAuditHistory}
+              className={`${secondaryButton} mt-3`}
+            >
+              Повторить
+            </button>
+          </div>
+        ) : auditHistory.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500">
+            История действий пока пуста.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {auditHistory.map((record) => (
+              <article
+                key={record.id}
+                className="rounded-xl border border-slate-200 p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span
+                      className={`inline-flex rounded-lg px-2.5 py-1.5 text-xs font-medium ${auditActionClass(record.action)}`}
+                    >
+                      {auditActionLabel(record.action)}
+                    </span>
+
+                    <p className="mt-2 text-sm font-medium text-slate-800">
+                      {auditActorName(record)}
+                    </p>
+
+                    {record.actorRole && (
+                      <p className="mt-1 text-xs text-slate-500">
+                        {roleLabel(record.actorRole)}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="shrink-0 text-xs text-slate-500">
+                    {formatDate(record.createdAt)}
+                  </p>
+                </div>
+
+                {(record.oldAccountStatus !== null ||
+                  record.oldIsBlocked !== null) && (
+                  <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                    {record.oldAccountStatus !== null && (
+                      <div>
+                        <p className="text-xs text-slate-500">
+                          Статус учётной записи
+                        </p>
+                        <p className="mt-1 text-sm text-slate-700">
+                          {auditAccountStatusLabel(record.oldAccountStatus)}
+                          {" → "}
+                          {auditAccountStatusLabel(record.newAccountStatus)}
+                        </p>
+                      </div>
+                    )}
+
+                    {record.oldIsBlocked !== null && (
+                      <div>
+                        <p className="text-xs text-slate-500">Блокировка</p>
+                        <p className="mt-1 text-sm text-slate-700">
+                          {record.oldIsBlocked ? "Заблокирован" : "Активен"}
+                          {" → "}
+                          {record.newIsBlocked ? "Заблокирован" : "Активен"}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {record.comment && (
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-sm text-slate-600">
+                    {record.comment}
+                  </p>
+                )}
+
+                <p className="mt-3 text-xs text-slate-400">
+                  Источник:{" "}
+                  {record.source === "SYSTEM" ? "Система" : "Пользователь"}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section>
         <h3 className="mb-3 font-semibold text-[#1D3557]">
