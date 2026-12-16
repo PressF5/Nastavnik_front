@@ -22,7 +22,7 @@ export type AdminUserProfile = {
   firstName: string;
   lastName: string;
   middleName: string | null;
-  birthDate: string;
+  birthDate: string | null;
   role: AdminUserRole;
   accountStatus: AccountStatus;
   isBlock: boolean;

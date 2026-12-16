@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,8 +17,6 @@ import {
   CalendarDays,
   Building2,
   ShieldCheck,
-  Lock,
-  Unlock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -157,10 +155,32 @@ export default function UsersPage() {
     null,
   );
 
+  const [userToChangeBlockStatus, setUserToChangeBlockStatus] =
+    useState<AdminUserListItem | null>(null);
+
   const canAccess =
     user?.role === "REGION_ADMIN" ||
     user?.role === "MSU_ADMIN" ||
     user?.role === "OO_ADMIN";
+
+  if (!isInitialized || !user || !canAccess) {
+    return null;
+  }
+
+  useEffect(() => {
+    if (!isInitialized) {
+      return;
+    }
+
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+
+    if (!canAccess) {
+      router.replace("/dashboard");
+    }
+  }, [isInitialized, user, canAccess, router]);
 
   const availableRoles: AdminUserRole[] =
     user?.role === "REGION_ADMIN"
@@ -183,6 +203,40 @@ export default function UsersPage() {
         },
       }),
     enabled: isInitialized && Boolean(user) && canAccess,
+  });
+
+  const changeBlockStatusMutation = useMutation({
+    mutationFn: ({ userId, blocked }: { userId: number; blocked: boolean }) =>
+      apiFetch<AdminUserListItem>(
+        `/api/admin/users/${userId}/${blocked ? "block" : "unblock"}`,
+        {
+          method: "PATCH",
+        },
+      ),
+
+    onSuccess: async (_, variables) => {
+      toast.success(
+        variables.blocked
+          ? "Пользователь заблокирован."
+          : "Пользователь разблокирован.",
+      );
+
+      setUserToChangeBlockStatus(null);
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-users"],
+      });
+
+      await queryClient.invalidateQueries({
+        queryKey: ["admin-user-profile", variables.userId],
+      });
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось изменить статус пользователя.", {
+        description: getErrorMessage(error),
+      });
+    },
   });
 
   const profileQuery = useQuery({
@@ -234,20 +288,6 @@ export default function UsersPage() {
     setStatus("");
     setBlocked("");
     setPage(0);
-  }
-
-  if (!isInitialized) {
-    return null;
-  }
-
-  if (!user) {
-    router.replace("/login");
-    return null;
-  }
-
-  if (!canAccess) {
-    router.replace("/dashboard");
-    return null;
   }
 
   const users = usersQuery.data?.content ?? [];
@@ -485,6 +525,20 @@ export default function UsersPage() {
                         <KeyRound size={16} />
                         Сбросить пароль
                       </button>
+
+                      {item.accountStatus === "ACCEPTED" && (
+                        <button
+                          type="button"
+                          onClick={() => setUserToChangeBlockStatus(item)}
+                          className={`${secondaryButton} w-full ${
+                            item.isBlock
+                              ? "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              : "border-red-200 text-red-700 hover:bg-red-50"
+                          }`}
+                        >
+                          {item.isBlock ? "Разблокировать" : "Заблокировать"}
+                        </button>
+                      )}
                     </div>
                   </article>
                 ))}
@@ -694,6 +748,112 @@ export default function UsersPage() {
                   <KeyRound size={17} />
                 )}
                 Подтвердить сброс
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Подтверждение блокировки или разблокировки */}
+      {userToChangeBlockStatus && (
+        <div
+          className="fixed inset-0 z-80 flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !changeBlockStatusMutation.isPending
+            ) {
+              setUserToChangeBlockStatus(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="change-block-status-title"
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div
+                className={`flex size-11 items-center justify-center rounded-xl ${
+                  userToChangeBlockStatus.isBlock
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-red-50 text-red-700"
+                }`}
+              >
+                <Users size={21} />
+              </div>
+
+              <button
+                type="button"
+                disabled={changeBlockStatusMutation.isPending}
+                onClick={() => setUserToChangeBlockStatus(null)}
+                aria-label="Закрыть окно"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <h2
+              id="change-block-status-title"
+              className="mt-4 text-lg font-semibold text-[#1D3557]"
+            >
+              {userToChangeBlockStatus.isBlock
+                ? "Разблокировать пользователя?"
+                : "Заблокировать пользователя?"}
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Пользователь{" "}
+              <strong>
+                {userToChangeBlockStatus.lastName}{" "}
+                {userToChangeBlockStatus.firstName}
+              </strong>
+              .
+            </p>
+
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {userToChangeBlockStatus.isBlock
+                ? "Пользователь снова сможет пользоваться системой после разблокировки."
+                : "Пользователь потеряет возможность пользоваться системой до разблокировки аккаунта."}
+            </p>
+
+            {changeBlockStatusMutation.isError && (
+              <p role="alert" className="mt-3 text-sm text-red-700">
+                {getErrorMessage(changeBlockStatusMutation.error)}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={changeBlockStatusMutation.isPending}
+                onClick={() => setUserToChangeBlockStatus(null)}
+                className={secondaryButton}
+              >
+                Отмена
+              </button>
+
+              <button
+                type="button"
+                disabled={changeBlockStatusMutation.isPending}
+                onClick={() =>
+                  changeBlockStatusMutation.mutate({
+                    userId: userToChangeBlockStatus.id,
+                    blocked: !userToChangeBlockStatus.isBlock,
+                  })
+                }
+                className={
+                  userToChangeBlockStatus.isBlock
+                    ? primaryButton
+                    : "inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                }
+              >
+                {changeBlockStatusMutation.isPending && (
+                  <LoaderCircle size={17} className="animate-spin" />
+                )}
+                Подтвердить
               </button>
             </div>
           </section>
