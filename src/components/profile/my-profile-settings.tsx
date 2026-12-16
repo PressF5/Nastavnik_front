@@ -34,6 +34,7 @@ type UpdateProfileRequest = {
   lastName: string;
   middleName: string | null;
   birthDate: string;
+  email: string;
 };
 
 type ChangePasswordRequest = {
@@ -76,6 +77,7 @@ export function MyProfileSettings() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [email, setEmail] = useState("");
 
   const profileQuery = useQuery({
     queryKey: ["profile", "me"],
@@ -92,6 +94,7 @@ export function MyProfileSettings() {
     setLastName(profile.lastName);
     setMiddleName(profile.middleName ?? "");
     setBirthDate(profile.birthDate);
+    setEmail(profile.email);
   }, [profile]);
 
   const updateProfileMutation = useMutation({
@@ -102,6 +105,22 @@ export function MyProfileSettings() {
       }),
 
     onSuccess: async (updatedProfile) => {
+      const emailChanged =
+        profile?.email.toLowerCase() !== updatedProfile.email.toLowerCase();
+
+      await queryClient.setQueryData(["profile", "me"], updatedProfile);
+
+      setIsEditing(false);
+
+      if (emailChanged) {
+        clearAuth();
+
+        toast.success("Email изменён. Войдите в систему с новым адресом.");
+
+        router.replace("/login");
+        return;
+      }
+
       updateUser({
         firstName: updatedProfile.firstName,
         lastName: updatedProfile.lastName,
@@ -111,9 +130,6 @@ export function MyProfileSettings() {
         accountStatus: updatedProfile.accountStatus,
       });
 
-      await queryClient.setQueryData(["profile", "me"], updatedProfile);
-
-      setIsEditing(false);
       toast.success("Личные данные успешно сохранены.");
     },
 
@@ -158,6 +174,7 @@ export function MyProfileSettings() {
       lastName: lastName.trim(),
       middleName: middleName.trim() || null,
       birthDate,
+      email: email.trim(),
     });
   }
 
@@ -187,6 +204,7 @@ export function MyProfileSettings() {
     setLastName(profile.lastName);
     setMiddleName(profile.middleName ?? "");
     setBirthDate(profile.birthDate);
+    setEmail(profile.email);
 
     setIsEditing(false);
   }
@@ -302,10 +320,18 @@ export function MyProfileSettings() {
 
               <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
                 Электронная почта
-                <input className={inputClass} value={profile.email} disabled />
+                <input
+                  type="email"
+                  className={inputClass}
+                  value={email}
+                  disabled={updateProfileMutation.isPending}
+                  required
+                  maxLength={250}
+                  autoComplete="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                />
                 <span className="mt-1 block text-xs font-normal text-slate-500">
-                  Изменение email будет доступно после реализации подтверждения
-                  нового адреса.
+                  При изменении адреса потребуется повторно войти в систему.
                 </span>
               </label>
             </div>
