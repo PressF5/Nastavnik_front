@@ -27,6 +27,8 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
+  const isInitialized = useAuthStore((state) => state.isInitialized);
+
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -71,6 +73,14 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
           : pathname.includes("/msus/")
             ? "Муниципальное управление"
             : "Панель управления";
+
+  if (!isInitialized || !user || user.mustChangePassword) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#F8F9FA]">
+        <p className="text-sm text-slate-600">Проверяем авторизацию...</p>
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-[#F8F9FA] text-slate-900">

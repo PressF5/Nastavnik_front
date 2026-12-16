@@ -29,9 +29,11 @@ export default function LoginPage() {
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
 
   useEffect(() => {
-    if (isInitialized && user) {
-      router.replace("/dashboard");
+    if (!isInitialized || !user) {
+      return;
     }
+
+    router.replace(user.mustChangePassword ? "/change-password" : "/dashboard");
   }, [isInitialized, user, router]);
 
   useEffect(() => {
@@ -58,7 +60,10 @@ export default function LoginPage() {
       const { accessToken, ...user } = response;
 
       setAuth(accessToken, user);
-      router.replace("/dashboard");
+
+      router.replace(
+        user.mustChangePassword ? "/change-password" : "/dashboard",
+      );
     } catch (cause) {
       if (cause instanceof ApiError) {
         if (cause.status === 401 || cause.status === 403) {

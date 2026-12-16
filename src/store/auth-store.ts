@@ -8,6 +8,7 @@ export type AuthUser = {
   middleName: string | null;
   role: string;
   accountStatus: string;
+  mustChangePassword: boolean;
 };
 
 type AuthState = {

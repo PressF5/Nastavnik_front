@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
+
 import { refreshSession } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 
@@ -11,11 +12,14 @@ export function AuthInitializer() {
 
   useEffect(() => {
     const isLoginPage = pathname === "/login";
+    const isPasswordChangePage = pathname === "/change-password";
     const isDashboardPage =
       pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
-    // Проверяем только страницы входа и личного кабинета.
-    if (!isLoginPage && !isDashboardPage) {
+    const isAuthManagedPage =
+      isLoginPage || isPasswordChangePage || isDashboardPage;
+
+    if (!isAuthManagedPage) {
       return;
     }
 
@@ -23,19 +27,22 @@ export function AuthInitializer() {
 
     const store = useAuthStore.getState();
 
-    // Пользователь уже авторизован в текущем состоянии приложения.
     if (store.accessToken && store.user) {
       store.setInitialized(true);
 
-      if (isLoginPage) {
+      if (store.user.mustChangePassword && !isPasswordChangePage) {
+        router.replace("/change-password");
+      } else if (!store.user.mustChangePassword && isPasswordChangePage) {
         router.replace("/dashboard");
+      } else if (isLoginPage) {
+        router.replace(
+          store.user.mustChangePassword ? "/change-password" : "/dashboard",
+        );
       }
 
       return;
     }
 
-    // До завершения проверки не показываем форму входа
-    // и содержимое личного кабинета.
     store.setInitialized(false);
 
     void refreshSession()
@@ -48,7 +55,12 @@ export function AuthInitializer() {
 
         useAuthStore.getState().setAuth(accessToken, user);
 
-        if (isLoginPage) {
+        if (user.mustChangePassword) {
+          router.replace("/change-password");
+          return;
+        }
+
+        if (isLoginPage || isPasswordChangePage) {
           router.replace("/dashboard");
         }
       })
@@ -59,7 +71,7 @@ export function AuthInitializer() {
 
         useAuthStore.getState().clearAuth();
 
-        if (isDashboardPage) {
+        if (isDashboardPage || isPasswordChangePage) {
           router.replace("/login");
         }
       });

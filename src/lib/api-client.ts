@@ -224,6 +224,7 @@ export async function apiFetch<T>(
           middleName: refreshed.middleName,
           role: refreshed.role,
           accountStatus: refreshed.accountStatus,
+          mustChangePassword: refreshed.mustChangePassword,
         });
 
         accessToken = refreshed.accessToken;
