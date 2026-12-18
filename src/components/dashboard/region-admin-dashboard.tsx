@@ -1357,8 +1357,6 @@ export function RegionAdminDashboard() {
                     min="1"
                     step="1"
                     required
-                    value={msuCode}
-                    onChange={(event) => setMsuCode(event.target.value)}
                     placeholder="Например, 101"
                   />
                 </label>
@@ -1479,10 +1477,6 @@ export function RegionAdminDashboard() {
                             min="1"
                             step="1"
                             required
-                            value={editingMsuCode}
-                            onChange={(event) =>
-                              setEditingMsuCode(event.target.value)
-                            }
                             className={inputClass}
                           />
                         </label>
@@ -1529,10 +1523,6 @@ export function RegionAdminDashboard() {
                             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#457B9D]/10 text-[#457B9D]">
                               <Building2 size={22} />
                             </div>
-
-                            <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                              Код: {msu.code}
-                            </span>
                           </div>
 
                           <button
@@ -1718,10 +1708,6 @@ export function RegionAdminDashboard() {
                         <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#457B9D]/10 text-[#457B9D]">
                           <Building2 size={22} />
                         </div>
-
-                        <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">
-                          Код: {organization.code}
-                        </span>
                       </div>
 
                       <div className="mt-4">
