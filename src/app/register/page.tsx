@@ -7,7 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 import { apiFetch, ApiError } from "@/lib/api-client";
 
-type Role = "MSU_ADMIN" | "OO_ADMIN" | "MENTOR" | "MENTEE";
+type Role = "REGION_ADMIN" | "MSU_ADMIN" | "OO_ADMIN" | "MENTOR" | "MENTEE";
 
 type RegistrationOption = {
   id: number;
@@ -35,6 +35,7 @@ type RegistrationForm = {
   role: Role | "";
   msuId: string;
   educationalOrganizationId: string;
+  regionCode: string;
 };
 
 type FormSubmitEvent = Parameters<
@@ -52,9 +53,11 @@ const initialForm: RegistrationForm = {
   role: "",
   msuId: "",
   educationalOrganizationId: "",
+  regionCode: "",
 };
 
 const roles: { value: Role; label: string }[] = [
+  { value: "REGION_ADMIN", label: "Администратор региона" },
   { value: "MSU_ADMIN", label: "Администратор МСУ" },
   { value: "OO_ADMIN", label: "Администратор образовательной организации" },
   { value: "MENTOR", label: "Наставник" },
@@ -123,7 +126,12 @@ export default function RegisterPage() {
 
   const [today, setToday] = useState("");
 
-  const requiresOrganization = form.role !== "" && form.role !== "MSU_ADMIN";
+  const requiresOrganization =
+    form.role === "OO_ADMIN" ||
+    form.role === "MENTOR" ||
+    form.role === "MENTEE";
+
+  const requiresMsu = form.role === "MSU_ADMIN" || requiresOrganization;
 
   function updateField<K extends keyof RegistrationForm>(
     field: K,
@@ -141,9 +149,11 @@ export default function RegisterPage() {
 
   // Загружаем МСУ при выборе роли.
   useEffect(() => {
-    if (!form.role) {
+    if (!form.role || form.role === "REGION_ADMIN") {
       setMsus([]);
       setOrganizations([]);
+      setIsLoadingMsus(false);
+      setIsLoadingOrganizations(false);
       return;
     }
 
@@ -275,8 +285,17 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!form.msuId) {
+    if (requiresMsu && !form.msuId) {
       setError("Выберите МСУ.");
+      return;
+    }
+
+    if (
+      form.role === "REGION_ADMIN" &&
+      (!Number.isSafeInteger(Number(form.regionCode)) ||
+        Number(form.regionCode) <= 0)
+    ) {
+      setError("Укажите корректный положительный код региона.");
       return;
     }
 
@@ -298,7 +317,12 @@ export default function RegisterPage() {
           password: form.password,
           birthDate: form.birthDate,
           role: form.role,
-          msuId: Number(form.msuId),
+
+          regionCode:
+            form.role === "REGION_ADMIN" ? Number(form.regionCode) : null,
+
+          msuId: requiresMsu ? Number(form.msuId) : null,
+
           educationalOrganizationId: requiresOrganization
             ? Number(form.educationalOrganizationId)
             : null,
@@ -494,11 +518,34 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {form.role && (
-              <div>
-                <h2 className="text-lg font-semibold text-[#1D3557]">
-                  Организация
-                </h2>
+{form.role === "REGION_ADMIN" ? (
+    <div>
+        <h2 className="text-lg font-semibold text-[#1D3557]">
+            Данные региона
+        </h2>
+
+                <label className="mt-4 block text-sm font-medium text-slate-700">
+            Код региона *
+            <input
+                className={inputClass}
+                type="number"
+                required
+                min={1}
+                step={1}
+                value={form.regionCode}
+                onChange={(e) =>
+                    updateField("regionCode", e.target.value)
+                }
+                placeholder="Например, 1"
+            />
+        </label>
+
+        <p className="mt-2 text-xs text-slate-500">
+            Укажите код региона, созданного при первоначальной настройке системы.
+        </p>
+    </div>
+
+) : form.role ? (
 
                 <div className="mt-4 space-y-4">
                   <label className="block text-sm font-medium text-slate-700">
@@ -569,8 +616,8 @@ export default function RegisterPage() {
                         )}
                     </label>
                   )}
-                </div>
-              </div>
+                </div> 
+              </div>) : null}
             )}
           </fieldset>
 
@@ -606,14 +653,18 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={
-              isSubmitting ||
-              !form.role ||
-              isLoadingMsus ||
-              isLoadingOrganizations ||
-              msus.length === 0 ||
-              (requiresOrganization && organizations.length === 0)
-            }
+disabled={
+    isSubmitting ||
+    !form.role ||
+    (requiresMsu && (
+        isLoadingMsus ||
+        msus.length === 0
+    )) ||
+    (requiresOrganization && (
+        isLoadingOrganizations ||
+        organizations.length === 0
+    ))
+}
             className={buttonPrimary}
           >
             {isSubmitting ? "Регистрируем..." : "Зарегистрироваться"}

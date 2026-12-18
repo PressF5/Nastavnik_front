@@ -1350,18 +1350,6 @@ export function RegionAdminDashboard() {
                 className="mt-6 grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2"
               >
                 <label className="text-sm font-medium text-slate-700">
-                  Код МСУ
-                  <input
-                    className={inputClass}
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    placeholder="Например, 101"
-                  />
-                </label>
-
-                <label className="text-sm font-medium text-slate-700">
                   Название МСУ
                   <input
                     className={inputClass}
@@ -1466,20 +1454,9 @@ export function RegionAdminDashboard() {
                             Редактирование МСУ
                           </h4>
                           <p className="mt-1 text-xs text-slate-500">
-                            Измени код или название муниципального управления
+                            Измени название муниципального управления
                           </p>
                         </div>
-
-                        <label className="text-sm font-medium text-slate-600">
-                          Код МСУ
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            required
-                            className={inputClass}
-                          />
-                        </label>
 
                         <label className="text-sm font-medium text-slate-600">
                           Название МСУ
