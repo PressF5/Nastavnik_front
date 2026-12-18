@@ -1811,7 +1811,7 @@ export function RegionAdminDashboard() {
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
             <div>
               <h3 className="font-semibold text-[#1D3557]">
-                Заявки администраторов МСУ и ОО
+                Заявки администраторов региона, МСУ и ОО
               </h3>
 
               <p className="mt-1 text-sm text-slate-500">
