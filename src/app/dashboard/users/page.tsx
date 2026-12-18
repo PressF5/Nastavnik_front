@@ -182,10 +182,10 @@ export default function UsersPage() {
 
   const availableRoles: AdminUserRole[] =
     user?.role === "REGION_ADMIN"
-      ? ["REGION_ADMIN", "MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"]
+      ? ["MSU_ADMIN", "OO_ADMIN"]
       : user?.role === "MSU_ADMIN"
-        ? ["OO_ADMIN", "MENTOR", "MENTEE"]
-        : ["MENTOR", "MENTEE"];
+        ? ["OO_ADMIN", "MENTOR"]
+        : ["MENTEE"];
 
   const usersQuery = useQuery({
     queryKey: ["admin-users", user?.id, search, role, status, blocked, page],
