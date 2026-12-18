@@ -549,7 +549,7 @@ export default function UsersPage() {
 
                       {item.accountStatus === "ACCEPTED" &&
                         ((user.role === "OO_ADMIN" &&
-                          (item.role === "MENTOR" || item.role === "MENTEE")) ||
+                          item.role === "MENTEE") ||
                           (user.role === "MSU_ADMIN" &&
                             (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
                           (user.role === "REGION_ADMIN" &&
