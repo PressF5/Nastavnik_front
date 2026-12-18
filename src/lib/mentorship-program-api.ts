@@ -41,7 +41,7 @@ const taskPath = (programId: number, taskId: number) =>
 
 const deficitPath = (programId: number) => `${programPath(programId)}/deficits`;
 
-// ППН
+// ИПН
 
 export const mentorshipProgramApi = {
   create: (mentorshipId: number, request: CreateMentorshipProgramRequest) =>
