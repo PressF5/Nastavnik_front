@@ -902,7 +902,7 @@ function TaskMaterials({
       {!canManage && (
         <p className="mt-3 text-xs text-slate-500">
           Добавление и изменение материалов недоступно для текущего статуса
-          задачи или ППН.
+          задачи или ИПН.
         </p>
       )}
     </section>
@@ -1023,7 +1023,7 @@ function TaskComments({
         </form>
       ) : (
         <p className="mt-3 text-sm text-slate-500">
-          ППН завершена. Добавление комментариев недоступно.
+          ИПН завершена. Добавление комментариев недоступно.
         </p>
       )}
     </section>
@@ -1116,7 +1116,7 @@ function ProgramEventsSection({
       },
       {
         onSuccess: () => {
-          toast.success("Мероприятие добавлено в ППН.");
+          toast.success("Мероприятие добавлено в ИПН.");
           setSelectedEventId("");
         },
         onError: (error) => toast.error(error.message),
@@ -1165,7 +1165,7 @@ function ProgramEventsSection({
       },
       {
         onSuccess: () => {
-          toast.success("Мероприятие удалено из ППН.");
+          toast.success("Мероприятие удалено из ИПН.");
           setDeletingEventId(null);
         },
         onError: (error) => {
@@ -1180,7 +1180,7 @@ function ProgramEventsSection({
     <section className="space-y-4">
       <div>
         <h2 className="text-xl font-semibold text-[#1D3557]">
-          Мероприятия ППН
+          Мероприятия ИПН
         </h2>
         <p className="mt-1 text-sm text-slate-500">
           Мероприятия, используемые для профессионального развития участников
@@ -1225,7 +1225,7 @@ function ProgramEventsSection({
                 disabled={!selectedEventId || addMutation.isPending}
                 className={`${buttonClass} shrink-0 bg-[#1D3557] text-white`}
               >
-                Добавить в ППН
+                Добавить в ИПН
               </button>
             </div>
           )}
@@ -1233,10 +1233,10 @@ function ProgramEventsSection({
       )}
 
       {eventsQuery.isPending ? (
-        <p className="text-sm text-slate-500">Загружаем мероприятия ППН...</p>
+        <p className="text-sm text-slate-500">Загружаем мероприятия ИПН...</p>
       ) : eventsQuery.isError ? (
         <p className="text-sm text-red-600">
-          Не удалось загрузить мероприятия ППН.
+          Не удалось загрузить мероприятия ИПН.
         </p>
       ) : events.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
@@ -1459,7 +1459,7 @@ function ProgramEventsSection({
                       onClick={() => setDeletingEventId(programEvent.id)}
                       className={`${buttonClass} border border-red-200 text-red-700`}
                     >
-                      Удалить из ППН
+                      Удалить из ИПН
                     </button>
                   </div>
                 )}
@@ -1467,7 +1467,7 @@ function ProgramEventsSection({
                 {isDeleting && (
                   <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3">
                     <p className="text-sm text-red-800">
-                      Удалить мероприятие из ППН? Если оно привязано к задачам,
+                      Удалить мероприятие из ИПН? Если оно привязано к задачам,
                       сначала потребуется удалить эти привязки.
                     </p>
 
@@ -1665,7 +1665,7 @@ function TaskEventLinks({
                   <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
                     <p className="text-sm text-red-800">
                       Удалить связь мероприятия с этой задачей? Само мероприятие
-                      останется в ППН.
+                      останется в ИПН.
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -1702,7 +1702,7 @@ function TaskEventLinks({
             onChange={(event) => setSelectedEventId(event.target.value)}
             className={inputClass}
           >
-            <option value="">Выберите мероприятие из ППН</option>
+            <option value="">Выберите мероприятие из ИПН</option>
             {availableEvents.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.event.name} — {formatEventDate(item.event.startAt)}
@@ -1723,7 +1723,7 @@ function TaskEventLinks({
 
       {canManage && availableEvents.length === 0 && task.events.length > 0 && (
         <p className="mt-2 text-xs text-slate-500">
-          Все мероприятия ППН уже привязаны к этой задаче.
+          Все мероприятия ИПН уже привязаны к этой задаче.
         </p>
       )}
     </section>
@@ -2608,7 +2608,7 @@ export function ProgramWorkspace({ program, isMentor, isMentee }: Props) {
               Задачи программы
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Задачи распределены по трём этапам ППН.
+              Задачи распределены по трём этапам ИПН.
             </p>
           </div>
 
