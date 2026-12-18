@@ -84,7 +84,7 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
       },
       {
         onSuccess: () => {
-          toast.success("ППН завершена.");
+          toast.success("ИПН завершена.");
           setShowConfirmation(false);
         },
         onError: (error) => toast.error(error.message),
@@ -124,7 +124,7 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
         </h2>
 
         <p className="mt-1 text-sm text-slate-500">
-          Завершение ППН фиксирует итоговые результаты. После этого
+          Завершение ИПН фиксирует итоговые результаты. После этого
           редактирование программы и её задач будет недоступно.
         </p>
       </div>
@@ -188,7 +188,7 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
             }
             className={`${buttonClass} bg-[#1D3557] text-white`}
           >
-            Завершить ППН
+            Завершить ИПН
           </button>
         </div>
       )}
@@ -201,7 +201,7 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
 
           <p className="mt-2 text-sm text-amber-800">
             После завершения программы изменить её содержание, задачи и
-            результаты будет нельзя. Подтвердите завершение ППН.
+            результаты будет нельзя. Подтвердите завершение ИПН.
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -261,7 +261,7 @@ export function ProgramCompletionSection({ program, isMentor }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-slate-800">
-                Итоговый документ ППН
+                Итоговый документ ИПН
               </h3>
 
               <p className="mt-1 text-sm text-slate-500">
