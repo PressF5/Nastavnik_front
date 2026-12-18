@@ -547,16 +547,24 @@ export default function UsersPage() {
                         Профиль
                       </button>
 
-                      {item.accountStatus === "ACCEPTED" && (
-                        <button
-                          type="button"
-                          onClick={() => setUserToReset(item)}
-                          className={`${secondaryButton} flex-1`}
-                        >
-                          <KeyRound size={16} />
-                          Сбросить пароль
-                        </button>
-                      )}
+                      {item.accountStatus === "ACCEPTED" &&
+                        ((user.role === "OO_ADMIN" &&
+                          (item.role === "MENTOR" || item.role === "MENTEE")) ||
+                          (user.role === "MSU_ADMIN" &&
+                            (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
+                          (user.role === "REGION_ADMIN" &&
+                            (item.role === "MSU_ADMIN" ||
+                              item.role === "OO_ADMIN" ||
+                              item.role === "MENTOR"))) && (
+                          <button
+                            type="button"
+                            onClick={() => setUserToReset(item)}
+                            className={`${secondaryButton} flex-1`}
+                          >
+                            <KeyRound size={16} />
+                            Сбросить пароль
+                          </button>
+                        )}
 
                       {item.accountStatus === "ACCEPTED" && (
                         <button
