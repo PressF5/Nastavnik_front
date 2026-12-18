@@ -182,7 +182,7 @@ export default function UsersPage() {
 
   const availableRoles: AdminUserRole[] =
     user?.role === "REGION_ADMIN"
-      ? ["MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"]
+      ? ["REGION_ADMIN", "MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"]
       : user?.role === "MSU_ADMIN"
         ? ["OO_ADMIN", "MENTOR", "MENTEE"]
         : ["MENTOR", "MENTEE"];
