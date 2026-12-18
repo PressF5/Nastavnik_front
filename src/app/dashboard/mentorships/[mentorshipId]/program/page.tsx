@@ -111,7 +111,7 @@ const historyFilterEntityNames: Record<string, string> = {
   DEFICIT: "Профессиональные дефициты",
   TASK_MATERIAL: "Материалы задач",
   EVENT: "Мероприятия",
-  PROGRAM_EVENT: "Мероприятия ППН",
+  PROGRAM_EVENT: "Мероприятия ИПН",
   TASK_EVENT: "Связи мероприятий с задачами",
 };
 
@@ -151,7 +151,7 @@ const historyFieldNames: Record<string, string> = {
   notes: "Примечания",
   taskId: "Идентификатор задачи",
   taskTitle: "Название задачи",
-  programEventId: "Идентификатор мероприятия в ППН",
+  programEventId: "Идентификатор мероприятия в ИПН",
   url: "Ссылка",
   materialType: "Тип материала",
   sortOrder: "Порядок отображения",
@@ -477,7 +477,7 @@ export default function MentorshipProgramPage() {
       },
       {
         onSuccess: () => {
-          toast.success("ППН создана.");
+          toast.success("ИПН создана.");
           void programQuery.refetch();
         },
         onError: (error) => toast.error(error.message),
@@ -535,7 +535,7 @@ export default function MentorshipProgramPage() {
     if (!program) return;
 
     submitMutation.mutate(program.id, {
-      onSuccess: () => toast.success("ППН отправлена на согласование."),
+      onSuccess: () => toast.success("ИПН отправлена на согласование."),
       onError: (error) => toast.error(error.message),
     });
   }
@@ -562,8 +562,8 @@ export default function MentorshipProgramPage() {
         onSuccess: () => {
           toast.success(
             decision === "APPROVED"
-              ? "ППН согласована."
-              : "ППН возвращена на доработку.",
+              ? "ИПН согласована."
+              : "ИПН возвращена на доработку.",
           );
           setReviewComment("");
         },
@@ -598,7 +598,7 @@ export default function MentorshipProgramPage() {
   if (programQuery.isError && !programNotFound) {
     return (
       <main className="space-y-4 p-6">
-        <p className="text-red-700">Не удалось загрузить ППН.</p>
+        <p className="text-red-700">Не удалось загрузить ИПН.</p>
         <button
           type="button"
           onClick={() => void programQuery.refetch()}
@@ -630,7 +630,7 @@ export default function MentorshipProgramPage() {
   return (
     <main className="space-y-6 p-4 sm:p-6">
       <DashboardPageHeader
-        title="Программа профессионального наставничества"
+        title="Индивидуальная программа наставничества"
         description="Планирование, согласование и реализация индивидуальной программы."
         action={
           <button
@@ -716,7 +716,7 @@ export default function MentorshipProgramPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-[#1D3557] px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
             >
               <Save size={16} />
-              {createMutation.isPending ? "Создание..." : "Создать ППН"}
+              {createMutation.isPending ? "Создание..." : "Создать ИПН"}
             </button>
           </form>
         </section>
