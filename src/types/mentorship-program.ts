@@ -42,7 +42,7 @@ export type EventLevel = "FEDERAL" | "REGIONAL" | "MUNICIPAL";
 
 export type EventFormat = "ONLINE" | "OFFLINE" | "HYBRID";
 
-// ППН
+// ИПН
 
 export type MentorshipProgram = {
   id: number;
