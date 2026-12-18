@@ -518,34 +518,36 @@ export default function RegisterPage() {
               </div>
             </div>
 
-{form.role === "REGION_ADMIN" ? (
-    <div>
-        <h2 className="text-lg font-semibold text-[#1D3557]">
-            Данные региона
-        </h2>
+            {form.role === "REGION_ADMIN" ? (
+              <div>
+                <h2 className="text-lg font-semibold text-[#1D3557]">
+                  Данные региона
+                </h2>
 
                 <label className="mt-4 block text-sm font-medium text-slate-700">
-            Код региона *
-            <input
-                className={inputClass}
-                type="number"
-                required
-                min={1}
-                step={1}
-                value={form.regionCode}
-                onChange={(e) =>
-                    updateField("regionCode", e.target.value)
-                }
-                placeholder="Например, 1"
-            />
-        </label>
+                  Код региона *
+                  <input
+                    className={inputClass}
+                    type="number"
+                    required
+                    min={1}
+                    step={1}
+                    value={form.regionCode}
+                    onChange={(e) => updateField("regionCode", e.target.value)}
+                    placeholder="Например, 1"
+                  />
+                </label>
 
-        <p className="mt-2 text-xs text-slate-500">
-            Укажите код региона, созданного при первоначальной настройке системы.
-        </p>
-    </div>
-
-) : form.role ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  Укажите код региона, созданного при первоначальной настройке
+                  системы.
+                </p>
+              </div>
+            ) : form.role ? (
+              <div>
+                <h2 className="text-lg font-semibold text-[#1D3557]">
+                  Организация
+                </h2>
 
                 <div className="mt-4 space-y-4">
                   <label className="block text-sm font-medium text-slate-700">
@@ -616,9 +618,9 @@ export default function RegisterPage() {
                         )}
                     </label>
                   )}
-                </div> 
-              </div>) : null}
-            )}
+                </div>
+              </div>
+            ) : null}
           </fieldset>
 
           {referenceError && (
@@ -653,18 +655,13 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-disabled={
-    isSubmitting ||
-    !form.role ||
-    (requiresMsu && (
-        isLoadingMsus ||
-        msus.length === 0
-    )) ||
-    (requiresOrganization && (
-        isLoadingOrganizations ||
-        organizations.length === 0
-    ))
-}
+            disabled={
+              isSubmitting ||
+              !form.role ||
+              (requiresMsu && (isLoadingMsus || msus.length === 0)) ||
+              (requiresOrganization &&
+                (isLoadingOrganizations || organizations.length === 0))
+            }
             className={buttonPrimary}
           >
             {isSubmitting ? "Регистрируем..." : "Зарегистрироваться"}
