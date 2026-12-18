@@ -614,7 +614,7 @@ export default function MentorshipProgramPage() {
     return (
       <main className="space-y-4 p-6">
         <p className="text-slate-700">
-          Наставник ещё не создал программу профессионального наставничества.
+          Наставник ещё не создал индивидуальную программу наставничества.
         </p>
         <button
           type="button"
