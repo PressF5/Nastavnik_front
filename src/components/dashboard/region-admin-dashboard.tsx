@@ -1295,7 +1295,7 @@ export function RegionAdminDashboard() {
                     ? "—"
                     : totalPendingAdmins
                 }
-                description="Заявки администраторов МСУ и ОО"
+                description="Заявки администраторов региона, МСУ и ОО"
                 icon={<ClipboardCheck size={21} />}
               />
             </section>
