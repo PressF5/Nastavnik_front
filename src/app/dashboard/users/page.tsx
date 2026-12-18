@@ -554,8 +554,7 @@ export default function UsersPage() {
                             (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
                           (user.role === "REGION_ADMIN" &&
                             (item.role === "MSU_ADMIN" ||
-                              item.role === "OO_ADMIN" ||
-                              item.role === "MENTOR"))) && (
+                              item.role === "OO_ADMIN"))) && (
                           <button
                             type="button"
                             onClick={() => setUserToReset(item)}
