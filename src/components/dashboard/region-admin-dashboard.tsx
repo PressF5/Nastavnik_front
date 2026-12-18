@@ -345,6 +345,22 @@ export function RegionAdminDashboard() {
     enabled: isInitialized && isRegionAdmin,
   });
 
+  // Заявки дополнительных региональных администраторов.
+  // Backend возвращает их только первому администратору региона.
+  const pendingRegionAdminsQuery = useQuery({
+    queryKey: ["region-admin", "pending-region-admins"],
+    queryFn: () =>
+      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
+        params: {
+          role: "REGION_ADMIN",
+          status: "PENDING",
+          page: 0,
+          size: 100,
+        },
+      }),
+    enabled: isInitialized && isRegionAdmin,
+  });
+
   // Список администраторов МСУ текущего региона.
   const accountsQuery = useQuery({
     queryKey: ["region-admin", "msu-admins"],
@@ -385,6 +401,9 @@ export function RegionAdminDashboard() {
       }),
       queryClient.invalidateQueries({
         queryKey: ["region-admin", "pending-oo-admins"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["region-admin", "pending-region-admins"],
       }),
       queryClient.invalidateQueries({
         queryKey: ["region-admin", "oo-admins"],
@@ -708,10 +727,16 @@ export function RegionAdminDashboard() {
   const totalMsuPages = msusQuery.data?.totalPages ?? 0;
   const pendingMsuAdmins = pendingQuery.data?.content ?? [];
   const pendingOoAdmins = pendingOoAdminsQuery.data?.content ?? [];
+  const pendingRegionAdmins = pendingRegionAdminsQuery.data?.content ?? [];
 
-  const pendingAdmins = [...pendingMsuAdmins, ...pendingOoAdmins];
+  const pendingAdmins = [
+    ...pendingRegionAdmins,
+    ...pendingMsuAdmins,
+    ...pendingOoAdmins,
+  ];
 
   const totalPendingAdmins =
+    (pendingRegionAdminsQuery.data?.totalElements ?? 0) +
     (pendingQuery.data?.totalElements ?? 0) +
     (pendingOoAdminsQuery.data?.totalElements ?? 0);
 
@@ -722,6 +747,7 @@ export function RegionAdminDashboard() {
     organizationsQuery.isFetching ||
     pendingQuery.isFetching ||
     pendingOoAdminsQuery.isFetching ||
+    pendingRegionAdminsQuery.isFetching ||
     accountsQuery.isFetching ||
     academicYearsQuery.isFetching ||
     ooAccountsQuery.isFetching;
@@ -756,6 +782,7 @@ export function RegionAdminDashboard() {
           organizationsQuery.isError ||
           pendingQuery.isError ||
           pendingOoAdminsQuery.isError ||
+          pendingRegionAdminsQuery.isError ||
           accountsQuery.isError ||
           ooAccountsQuery.isError) && (
           <div
@@ -773,6 +800,7 @@ export function RegionAdminDashboard() {
                 void pendingQuery.refetch();
                 void accountsQuery.refetch();
                 void pendingOoAdminsQuery.refetch();
+                void pendingRegionAdminsQuery.refetch();
                 void ooAccountsQuery.refetch();
                 void organizationsQuery.refetch();
               }}
@@ -1792,9 +1820,13 @@ export function RegionAdminDashboard() {
               </p>
             </div>
 
-            {pendingQuery.isPending || pendingOoAdminsQuery.isPending ? (
+            {pendingQuery.isPending ||
+            pendingOoAdminsQuery.isPending ||
+            pendingRegionAdminsQuery.isPending ? (
               <p className="py-8 text-sm text-slate-500">Загружаем заявки...</p>
-            ) : pendingQuery.isError || pendingOoAdminsQuery.isError ? (
+            ) : pendingQuery.isError ||
+              pendingOoAdminsQuery.isError ||
+              pendingRegionAdminsQuery.isError ? (
               <div className="py-8">
                 <p role="alert" className="text-sm text-red-700">
                   Не удалось загрузить список заявок.
@@ -1805,6 +1837,7 @@ export function RegionAdminDashboard() {
                   onClick={() => {
                     void pendingQuery.refetch();
                     void pendingOoAdminsQuery.refetch();
+                    void pendingRegionAdminsQuery.refetch();
                   }}
                   className={`${buttonSecondary} mt-3`}
                 >
@@ -1823,15 +1856,21 @@ export function RegionAdminDashboard() {
                     user={admin}
                     icon={<Users size={22} />}
                     roleLabel={
-                      admin.role === "MSU_ADMIN"
-                        ? "Администратор МСУ"
-                        : "Администратор образовательной организации"
+                      admin.role === "REGION_ADMIN"
+                        ? "Администратор региона"
+                        : admin.role === "MSU_ADMIN"
+                          ? "Администратор МСУ"
+                          : "Администратор образовательной организации"
                     }
                     details={[
-                      {
-                        label: "Муниципальное управление",
-                        value: admin.msuName ?? "Не указано",
-                      },
+                      ...(admin.role === "MSU_ADMIN" || admin.role === "OO_ADMIN"
+                        ? [
+                            {
+                              label: "Муниципальное управление",
+                              value: admin.msuName ?? "Не указано",
+                            },
+                          ]
+                        : []),
                       ...(admin.role === "OO_ADMIN"
                         ? [
                             {
@@ -1863,6 +1902,7 @@ export function RegionAdminDashboard() {
 
             {pendingQuery.data &&
               pendingOoAdminsQuery.data &&
+              pendingRegionAdminsQuery.data &&
               totalPendingAdmins > pendingAdmins.length && (
                 <p className="mt-4 text-sm text-slate-500">
                   Показаны первые {pendingAdmins.length} заявок из{" "}
