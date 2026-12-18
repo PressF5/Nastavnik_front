@@ -126,7 +126,7 @@ async function invalidateProgramTasks(
   ]);
 }
 
-// ППН
+// ИПН
 
 export function useMentorshipProgram(mentorshipId: number, enabled = true) {
   return useQuery({
@@ -134,7 +134,7 @@ export function useMentorshipProgram(mentorshipId: number, enabled = true) {
     queryFn: () => mentorshipProgramApi.getByMentorship(mentorshipId),
     enabled: enabled && mentorshipId > 0,
     retry: (failureCount, error) => {
-      // Отсутствующая ППН — допустимое состояние до её создания.
+      // Отсутствующая ИПН — допустимое состояние до её создания.
       if (error instanceof Error && "status" in error && error.status === 404) {
         return false;
       }
