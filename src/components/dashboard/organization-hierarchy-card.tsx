@@ -2,7 +2,7 @@ import { Building2 } from "lucide-react";
 
 type OrganizationUnit = {
   id: number;
-  code: number;
+  code?: number | null;
   name: string;
 };
 
@@ -82,9 +82,11 @@ export function OrganizationHierarchyCard({
                 {level.value?.name}
               </p>
 
-              <p className="mt-1 text-xs text-slate-500">
-                Код: {level.value?.code}
-              </p>
+              {level.label === "Регион" && level.value?.code != null && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Код: {level.value.code}
+                </p>
+              )}
             </div>
           ))}
         </div>

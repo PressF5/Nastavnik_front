@@ -30,14 +30,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type Msu = {
   id: number;
-  code: number;
   name: string;
   regionId: number;
 };
 
 type EducationalOrganization = {
   id: number;
-  code: number;
   name: string;
   msuId: number;
   msuName: string;
@@ -203,7 +201,6 @@ export function RegionAdminDashboard() {
   const isInitialized = useAuthStore((state) => state.isInitialized);
 
   const [msuName, setMsuName] = useState("");
-  const [msuCode, setMsuCode] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [msuSearch, setMsuSearch] = useState("");
   const [msuPage, setMsuPage] = useState(0);
@@ -211,7 +208,6 @@ export function RegionAdminDashboard() {
   const [msuEditMode, setMsuEditMode] = useState(false);
 
   const [editingMsuId, setEditingMsuId] = useState<number | null>(null);
-  const [editingMsuCode, setEditingMsuCode] = useState("");
   const [editingMsuName, setEditingMsuName] = useState("");
 
   const [organizationSearch, setOrganizationSearch] = useState("");
@@ -239,13 +235,11 @@ export function RegionAdminDashboard() {
 
   function startEditingMsu(msu: Msu) {
     setEditingMsuId(msu.id);
-    setEditingMsuCode(String(msu.code));
     setEditingMsuName(msu.name);
   }
 
   function cancelEditingMsu() {
     setEditingMsuId(null);
-    setEditingMsuCode("");
     setEditingMsuName("");
   }
 
@@ -256,13 +250,7 @@ export function RegionAdminDashboard() {
       return;
     }
 
-    const code = Number(editingMsuCode);
     const name = editingMsuName.trim();
-
-    if (!Number.isInteger(code) || code <= 0) {
-      toast.error("Код МСУ должен быть положительным целым числом.");
-      return;
-    }
 
     if (!name) {
       toast.error("Название МСУ не может быть пустым.");
@@ -271,7 +259,6 @@ export function RegionAdminDashboard() {
 
     updateMsuMutation.mutate({
       id: editingMsuId,
-      code,
       name,
     });
   }
@@ -412,7 +399,7 @@ export function RegionAdminDashboard() {
   };
 
   const createMsuMutation = useMutation({
-    mutationFn: (request: { code: number; name: string }) =>
+    mutationFn: (request: { name: string }) =>
       apiFetch<Msu>("/api/admin/msus", {
         method: "POST",
         body: JSON.stringify(request),
@@ -420,7 +407,6 @@ export function RegionAdminDashboard() {
     onSuccess: async () => {
       toast.success("МСУ создано.");
       setMsuName("");
-      setMsuCode("");
       setShowCreateForm(false);
       await refreshDashboard();
     },
@@ -432,23 +418,14 @@ export function RegionAdminDashboard() {
   });
 
   const updateMsuMutation = useMutation({
-    mutationFn: ({
-      id,
-      code,
-      name,
-    }: {
-      id: number;
-      code: number;
-      name: string;
-    }) =>
+    mutationFn: ({ id, name }: { id: number; name: string }) =>
       apiFetch<Msu>(`/api/admin/msus/${id}`, {
         method: "PUT",
-        body: JSON.stringify({ code, name }),
+        body: JSON.stringify({ name }),
       }),
     onSuccess: async () => {
       toast.success("Данные МСУ обновлены.");
       setEditingMsuId(null);
-      setEditingMsuCode("");
       setEditingMsuName("");
       await refreshDashboard();
     },
@@ -704,21 +681,16 @@ export function RegionAdminDashboard() {
   async function handleCreateMsu(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const code = Number(msuCode);
     const name = msuName.trim();
-
-    if (!Number.isInteger(code) || code <= 0) {
-      toast.error("Код МСУ должен быть положительным целым числом.");
-      return;
-    }
 
     if (!name) {
       toast.error("Укажи название МСУ.");
       return;
     }
 
-    createMsuMutation.mutate({ code, name });
+    createMsuMutation.mutate({ name });
   }
+
   if (!isInitialized || !user) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F8F9FA]">

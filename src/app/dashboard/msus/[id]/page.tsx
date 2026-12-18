@@ -25,14 +25,12 @@ import {
 
 type Msu = {
   id: number;
-  code: number;
   name: string;
   regionId: number;
 };
 
 type EducationalOrganization = {
   id: number;
-  code: number;
   name: string;
   msuId: number;
 };
@@ -75,14 +73,12 @@ function MsuDetailContent() {
   const [showCreateOrganizationForm, setShowCreateOrganizationForm] =
     useState(false);
 
-  const [organizationCode, setOrganizationCode] = useState("");
   const [organizationName, setOrganizationName] = useState("");
 
   const [organizationEditMode, setOrganizationEditMode] = useState(false);
   const [editingOrganizationId, setEditingOrganizationId] = useState<
     number | null
   >(null);
-  const [editingOrganizationCode, setEditingOrganizationCode] = useState("");
   const [editingOrganizationName, setEditingOrganizationName] = useState("");
 
   const { setSection } = useDashboardShell();
@@ -91,13 +87,11 @@ function MsuDetailContent() {
 
   function startEditingOrganization(organization: EducationalOrganization) {
     setEditingOrganizationId(organization.id);
-    setEditingOrganizationCode(String(organization.code));
     setEditingOrganizationName(organization.name);
   }
 
   function cancelEditingOrganization() {
     setEditingOrganizationId(null);
-    setEditingOrganizationCode("");
     setEditingOrganizationName("");
   }
 
@@ -108,13 +102,7 @@ function MsuDetailContent() {
       return;
     }
 
-    const code = Number(editingOrganizationCode);
     const name = editingOrganizationName.trim();
-
-    if (!Number.isSafeInteger(code) || code <= 0) {
-      toast.error("Код ОО должен быть положительным целым числом.");
-      return;
-    }
 
     if (!name) {
       toast.error("Название ОО не может быть пустым.");
@@ -123,7 +111,6 @@ function MsuDetailContent() {
 
     updateOrganizationMutation.mutate({
       id: editingOrganizationId,
-      code,
       name,
     });
   }
@@ -178,7 +165,6 @@ function MsuDetailContent() {
         {
           method: "POST",
           body: JSON.stringify({
-            code: Number(organizationCode),
             name: organizationName.trim(),
             msuId,
           }),
@@ -188,7 +174,6 @@ function MsuDetailContent() {
     onSuccess: async () => {
       toast.success("Образовательная организация создана.");
 
-      setOrganizationCode("");
       setOrganizationName("");
       setShowCreateOrganizationForm(false);
 
@@ -205,20 +190,12 @@ function MsuDetailContent() {
   });
 
   const updateOrganizationMutation = useMutation({
-    mutationFn: ({
-      id,
-      code,
-      name,
-    }: {
-      id: number;
-      code: number;
-      name: string;
-    }) =>
+    mutationFn: ({ id, name }: { id: number; name: string }) =>
       apiFetch<EducationalOrganization>(
         `/api/admin/educational-organizations/${id}`,
         {
           method: "PUT",
-          body: JSON.stringify({ code, name }),
+          body: JSON.stringify({ name }),
         },
       ),
 
