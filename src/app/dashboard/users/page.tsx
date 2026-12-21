@@ -146,6 +146,7 @@ export default function UsersPage() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [blocked, setBlocked] = useState("");
+  const [passwordResetRequestsOnly, setPasswordResetRequestsOnly] = useState(false);
 
   const [page, setPage] = useState(0);
 
@@ -188,7 +189,7 @@ export default function UsersPage() {
         : ["MENTEE"];
 
   const usersQuery = useQuery({
-    queryKey: ["admin-users", user?.id, search, role, status, blocked, page],
+    queryKey: ["admin-users", user?.id, search, role, status, blocked, passwordResetRequestsOnly, page],
     queryFn: () =>
       apiFetch<AdminUsersPage>("/api/admin/users", {
         params: {
@@ -196,6 +197,7 @@ export default function UsersPage() {
           role: role || undefined,
           status: status || undefined,
           blocked: blocked === "" ? undefined : blocked === "true",
+          passwordResetRequestsOnly: passwordResetRequestsOnly || undefined,
           page,
           size: pageSize,
         },
@@ -317,6 +319,7 @@ export default function UsersPage() {
     setRole("");
     setStatus("");
     setBlocked("");
+    setPasswordResetRequestsOnly(false);
     setPage(0);
   }
 
@@ -426,6 +429,19 @@ export default function UsersPage() {
               <option value="false">Не заблокирован</option>
               <option value="true">Заблокирован</option>
             </select>
+
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 md:col-span-2 xl:col-span-4">
+              <input
+                type="checkbox"
+                checked={passwordResetRequestsOnly}
+                onChange={(event) => {
+                  setPasswordResetRequestsOnly(event.target.checked);
+                  setPage(0);
+                }}
+                className="size-4 rounded border-slate-300 text-[#1D3557] focus:ring-[#457B9D]"
+              />
+              Заявки на сброс пароля
+            </label>
 
             <div className="flex justify-end md:col-span-2 xl:col-span-4">
               <button
