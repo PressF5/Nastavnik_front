@@ -661,7 +661,8 @@ export function OoAdminDashboard() {
     mentorCandidatesQuery.isFetching ||
     mentorshipAssignmentsQuery.isFetching ||
     manualMentorsQuery.isFetching ||
-    acceptedMenteesQuery.isFetching;
+    acceptedMenteesQuery.isFetching ||
+    availableAcademicYearsQuery.isFetching;
 
   const hasError =
     pendingMenteesQuery.isError ||
@@ -670,7 +671,8 @@ export function OoAdminDashboard() {
     mentorCandidatesQuery.isError ||
     mentorshipAssignmentsQuery.isError ||
     manualMentorsQuery.isError ||
-    acceptedMenteesQuery.isError;
+    acceptedMenteesQuery.isError ||
+    availableAcademicYearsQuery.isError;
 
   return (
     <main className="min-h-screen bg-[#F8F9FA] text-slate-900">
