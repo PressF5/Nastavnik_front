@@ -1845,7 +1845,7 @@ export function RegionAdminDashboard() {
                 </button>
               </div>
             ) : pendingAdmins.length === 0 ? (
-              <p className="py-10 text-sm text-slate-500">
+              <p className="py-10 text-center text-sm text-slate-500">
                 Заявок на подтверждение нет.
               </p>
             ) : (
