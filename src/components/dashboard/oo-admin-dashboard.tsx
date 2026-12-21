@@ -714,7 +714,7 @@ export function OoAdminDashboard() {
                   Загружаем заявки...
                 </p>
               ) : pendingMentees.length === 0 ? (
-                <p className="py-8 text-sm text-slate-500">
+                <p className="py-8 text-center text-sm text-slate-500">
                   Заявок на подтверждение нет.
                 </p>
               ) : (
@@ -766,7 +766,7 @@ export function OoAdminDashboard() {
         {section === "requests" && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
             <h2 className="font-semibold text-[#1D3557]">
-              Заявки
+              Заявки наставляемых
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
@@ -778,7 +778,7 @@ export function OoAdminDashboard() {
                 Загружаем заявки...
               </p>
             ) : pendingMentees.length === 0 ? (
-              <p className="py-10 text-sm text-slate-500">
+              <p className="py-10 text-center text-sm text-slate-500">
                 Заявок на подтверждение нет.
               </p>
             ) : (
