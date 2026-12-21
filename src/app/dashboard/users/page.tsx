@@ -557,7 +557,7 @@ export default function UsersPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedUser(item)}
-                        className={`${secondaryButton} flex-1`}
+                        className={`${secondaryButton} flex-1 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}
                       >
                         <Eye size={16} />
                         Профиль
@@ -569,12 +569,13 @@ export default function UsersPage() {
                           (user.role === "MSU_ADMIN" &&
                             (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
                           (user.role === "REGION_ADMIN" &&
-                            (item.role === "MSU_ADMIN" ||
-                              item.role === "OO_ADMIN"))) && (
+                            (item.role === "REGION_ADMIN" ||
+                               item.role === "MSU_ADMIN" ||
+                               item.role === "OO_ADMIN"))) && (
                           <button
                             type="button"
                             onClick={() => setUserToReset(item)}
-                            className={`${secondaryButton} flex-1`}
+                            className={`${secondaryButton} flex-1 border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100`}
                           >
                             <KeyRound size={16} />
                             Сбросить пароль
@@ -587,8 +588,8 @@ export default function UsersPage() {
                           onClick={() => setUserToChangeBlockStatus(item)}
                           className={`${secondaryButton} w-full ${
                             item.isBlock
-                              ? "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                              : "border-red-200 text-red-700 hover:bg-red-50"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
                           }`}
                         >
                           {item.isBlock ? "Разблокировать" : "Заблокировать"}
