@@ -47,6 +47,7 @@ type UserProfile = {
   lastName: string;
   middleName: string | null;
   birthDate: string | null;
+  position: string | null;
   role: string;
   accountStatus: string;
   isBlock: boolean;
@@ -316,6 +317,8 @@ export function UserProfileDialog({
                       label="Дата рождения"
                       value={formatDate(profile.birthDate)}
                     />
+
+                    <InfoItem label="Должность" value={profile.position} />
 
                     <InfoItem
                       label="Состояние аккаунта"
