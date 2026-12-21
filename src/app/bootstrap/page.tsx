@@ -54,7 +54,22 @@ export default function BootstrapPage() {
 
   useEffect(() => {
     setMaxBirthDate(new Date().toISOString().slice(0, 10));
-  }, []);
+
+    let isMounted = true;
+    void apiFetch<{ initialized: boolean }>("/api/bootstrap/status")
+      .then((status) => {
+        if (isMounted && status.initialized) {
+          router.replace("/register");
+        }
+      })
+      .catch(() => {
+        // При недоступности API оставляем форму первоначальной настройки.
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
 
   function updateField<K extends keyof BootstrapForm>(
     field: K,
