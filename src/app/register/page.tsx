@@ -242,6 +242,7 @@ export default function RegisterPage() {
     setForm((current) => ({
       ...current,
       role,
+      position: "",
       msuId: "",
       educationalOrganizationId: "",
     }));
