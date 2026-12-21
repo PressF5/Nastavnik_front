@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { Menu, PanelLeft } from "lucide-react";
+import { Menu, Moon, PanelLeft, Sun, Monitor } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { apiFetch } from "@/lib/api-client";
@@ -13,6 +13,7 @@ import {
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { NotificationCenter } from "@/components/notifications/notification-center";
+import { useTheme } from "@/components/theme/theme-provider";
 
 function DashboardShellContent({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -21,14 +22,14 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const user = useAuthStore((state) => state.user);
 
-  const { section, setSection, collapsed, setCollapsed, setMobileOpen } =
+  const { section, setSection, collapsed, setMobileOpen } =
     useDashboardShell();
+  const { mode, cycleMode } = useTheme();
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
   const isInitialized = useAuthStore((state) => state.isInitialized);
-
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -62,19 +63,29 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
     }
   }
 
-const pageTitle = !isMounted
-  ? "Панель управления"
-  : pathname === "/dashboard/profile-fields"
-    ? "Конструктор анкет"
-    : pathname === "/dashboard/events"
-      ? "Мероприятия"
-      : pathname === "/dashboard/users"
-        ? "Пользователи"
-        : pathname.includes("/profile")
-          ? "Мой профиль"
-          : pathname.includes("/msus/")
-            ? "Муниципальное управление"
-            : "Панель управления";
+  const pageTitle = !isMounted
+    ? "Панель управления"
+    : pathname === "/dashboard/profile-fields"
+      ? "Конструктор анкет"
+      : pathname === "/dashboard/events"
+        ? "Мероприятия"
+        : pathname === "/dashboard/users"
+          ? "Пользователи"
+          : pathname.includes("/profile")
+            ? "Мой профиль"
+            : pathname.includes("/msus/")
+              ? "Муниципальное управление"
+              : "Панель управления";
+
+  const themeLabel =
+    mode === "light"
+      ? "Светлая тема"
+      : mode === "dark"
+        ? "Тёмная тема"
+        : "Системная тема";
+
+  const ThemeIcon =
+    mode === "light" ? Sun : mode === "dark" ? Moon : Monitor;
 
   if (!isInitialized || !user || user.mustChangePassword) {
     return (
@@ -95,7 +106,7 @@ const pageTitle = !isMounted
             onClick={() => setMobileOpen(true)}
             aria-label="Открыть или свернуть меню"
             title="Открыть или свернуть меню"
-            className="inline-flex lg:hidden shrink-0 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
           >
             {collapsed ? <PanelLeft size={20} /> : <Menu size={20} />}
           </button>
@@ -106,7 +117,17 @@ const pageTitle = !isMounted
             </p>
             <p className="truncate text-xs text-slate-500">{pageTitle}</p>
           </div>
-          <div className="ml-auto shrink-0">
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={cycleMode}
+              aria-label={`Текущая настройка: ${themeLabel}. Нажмите, чтобы изменить тему.`}
+              title={`Тема: ${themeLabel}. Нажмите для переключения.`}
+              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+            >
+              <ThemeIcon size={18} />
+            </button>
             <NotificationCenter />
           </div>
         </header>
