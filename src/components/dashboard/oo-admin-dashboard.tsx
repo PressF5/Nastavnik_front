@@ -1179,19 +1179,17 @@ export function OoAdminDashboard() {
 
         {section === "mentorship-assignments" && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 className="font-semibold text-[#1D3557]">
-                  История наставничества
-                </h2>
+            <div>
+              <h2 className="font-semibold text-[#1D3557]">
+                История наставничества
+              </h2>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  История наставничества наставников и наставляемых вашей
-                  образовательной организации.
-                </p>
-              </div>
+              <p className="mt-1 text-sm text-slate-500">
+                История наставничества наставников и наставляемых вашей
+                образовательной организации.
+              </p>
 
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <select
                   aria-label="Учебный год для приказа"
                   value={selectedOrderAcademicYearId}
@@ -1202,7 +1200,7 @@ export function OoAdminDashboard() {
                     availableAcademicYearsQuery.isPending ||
                     (availableAcademicYearsQuery.data?.length ?? 0) === 0
                   }
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20 sm:w-auto"
                 >
                   {availableAcademicYearsQuery.data?.map((year) => (
                     <option key={year.id} value={year.id}>
