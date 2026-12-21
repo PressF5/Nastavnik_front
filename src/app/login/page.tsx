@@ -185,6 +185,11 @@ export default function LoginPage() {
           </button>
         </form>
         <p className="mt-5 text-center text-sm text-slate-600">
+          <Link href="/forgot-password" className="font-semibold text-[#457B9D] hover:underline">
+            Забыли пароль?
+          </Link>
+        </p>
+        <p className="mt-5 text-center text-sm text-slate-600">
           Нет учётной записи?{" "}
           <Link
             href="/register"
