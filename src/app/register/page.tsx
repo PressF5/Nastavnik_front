@@ -32,6 +32,7 @@ type RegistrationForm = {
   password: string;
   passwordConfirm: string;
   birthDate: string;
+  position: string;
   role: Role | "";
   msuId: string;
   educationalOrganizationId: string;
@@ -49,6 +50,7 @@ const initialForm: RegistrationForm = {
   password: "",
   passwordConfirm: "",
   birthDate: "",
+  position: "",
   role: "",
   msuId: "",
   educationalOrganizationId: "",
@@ -130,6 +132,7 @@ export default function RegisterPage() {
     form.role === "MENTEE";
 
   const requiresMsu = form.role === "MSU_ADMIN" || requiresOrganization;
+  const requiresPosition = ["OO_ADMIN", "MENTOR", "MENTEE"].includes(form.role);
 
   function updateField<K extends keyof RegistrationForm>(
     field: K,
@@ -278,6 +281,11 @@ export default function RegisterPage() {
       return;
     }
 
+    if (requiresPosition && !form.position.trim()) {
+      setError("Укажите должность.");
+      return;
+    }
+
     if (form.role === "MENTEE" && isAgeOver35(form.birthDate)) {
       setError("Возраст наставляемого не должен превышать 35 лет.");
       return;
@@ -306,6 +314,7 @@ export default function RegisterPage() {
           password: form.password,
           birthDate: form.birthDate,
           role: form.role,
+          position: requiresPosition ? form.position.trim() : null,
 
           msuId: requiresMsu ? Number(form.msuId) : null,
 
@@ -398,6 +407,20 @@ export default function RegisterPage() {
                     onChange={(e) => updateField("birthDate", e.target.value)}
                   />
                 </label>
+
+                {requiresPosition && (
+                  <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+                    Должность *
+                    <input
+                      className={inputClass}
+                      required
+                      maxLength={150}
+                      value={form.position}
+                      onChange={(e) => updateField("position", e.target.value)}
+                      placeholder="Например, учитель математики"
+                    />
+                  </label>
+                )}
 
                 <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
                   Электронная почта *
