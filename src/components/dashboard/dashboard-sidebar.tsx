@@ -65,17 +65,7 @@ const msuNavigation: {
     label: "Образовательные организации",
     icon: Building2,
   },
-  { id: "requests", label: "Заявки администраторов ОО", icon: ClipboardCheck },
-  {
-    id: "mentor-requests",
-    label: "Заявки наставников",
-    icon: ClipboardCheck,
-  },
-  {
-    id: "mentor-accounts",
-    label: "Наставники",
-    icon: Users,
-  },
+  { id: "requests", label: "Заявки", icon: ClipboardCheck },
 ];
 
 const ooNavigation: {
