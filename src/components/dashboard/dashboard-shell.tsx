@@ -22,7 +22,8 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const user = useAuthStore((state) => state.user);
 
-  const { collapsed, setMobileOpen } = useDashboardShell();
+  const { section, setSection, collapsed, setMobileOpen } =
+    useDashboardShell();
   const { mode, cycleMode } = useTheme();
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -34,6 +35,12 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      setSection("overview");
+    }
+  }, [user?.id, user?.role, setSection]);
 
   useEffect(() => {
     setMobileOpen(false);
