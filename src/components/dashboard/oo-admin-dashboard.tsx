@@ -362,10 +362,6 @@ export function OoAdminDashboard() {
   const user = useAuthStore((state) => state.user);
   const { section, setSection } = useDashboardShell();
 
-  const [requestSearchInput, setRequestSearchInput] = useState("");
-  const [requestSearch, setRequestSearch] = useState("");
-  const [requestPage, setRequestPage] = useState(0);
-
   const [selectedMenteeId, setSelectedMenteeId] = useState("");
   const [assignmentMode, setAssignmentMode] =
     useState<AssignmentMode>("automatic");
@@ -385,17 +381,14 @@ export function OoAdminDashboard() {
       "oo-admin",
       user?.id,
       "pending-mentees",
-      requestSearch,
-      requestPage,
     ],
     queryFn: () =>
       apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
         params: {
           role: "MENTEE",
           status: "PENDING",
-          search: requestSearch || undefined,
-          page: requestPage,
-          size: PAGE_SIZE,
+          page: 0,
+          size: 100,
         },
       }),
     enabled: user?.role === "OO_ADMIN",
@@ -780,46 +773,13 @@ export function OoAdminDashboard() {
               Проверяйте данные наставляемых и подтверждайте регистрации в пределах вашей образовательной организации.
             </p>
 
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                setRequestPage(0);
-                setRequestSearch(requestSearchInput.trim());
-              }}
-              className="mt-5 flex flex-col gap-3 sm:flex-row"
-            >
-              <input
-                type="search"
-                value={requestSearchInput}
-                onChange={(event) => setRequestSearchInput(event.target.value)}
-                placeholder="Поиск по ФИО или электронной почте"
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20"
-              />
-
-              <button type="submit" className={primaryButton}>
-                Найти
-              </button>
-
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() => {
-                  setRequestSearchInput("");
-                  setRequestSearch("");
-                  setRequestPage(0);
-                }}
-              >
-                Сбросить
-              </button>
-            </form>
-
             {pendingMenteesQuery.isPending ? (
               <p className="py-10 text-sm text-slate-500">
                 Загружаем заявки...
               </p>
             ) : pendingMentees.length === 0 ? (
               <p className="py-10 text-sm text-slate-500">
-                Нет заявок, ожидающих подтверждения.
+                Заявок на подтверждение нет.
               </p>
             ) : (
               <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -853,41 +813,6 @@ export function OoAdminDashboard() {
                 ))}
               </div>
             )}
-            {pendingMenteesQuery.data &&
-              pendingMenteesQuery.data.totalPages > 0 && (
-                <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row">
-                  <p className="text-sm text-slate-500">
-                    Всего заявок: {pendingMenteesQuery.data.totalElements}
-                  </p>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={pendingMenteesQuery.data.first}
-                      onClick={() =>
-                        setRequestPage((page) => Math.max(0, page - 1))
-                      }
-                      className={secondaryButton}
-                    >
-                      Назад
-                    </button>
-
-                    <span className="text-sm text-slate-600">
-                      Страница {pendingMenteesQuery.data.number + 1} из{" "}
-                      {pendingMenteesQuery.data.totalPages}
-                    </span>
-
-                    <button
-                      type="button"
-                      disabled={pendingMenteesQuery.data.last}
-                      onClick={() => setRequestPage((page) => page + 1)}
-                      className={secondaryButton}
-                    >
-                      Далее
-                    </button>
-                  </div>
-                </div>
-              )}
           </section>
         )}
 
@@ -1200,11 +1125,11 @@ export function OoAdminDashboard() {
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
             <div>
               <h2 className="font-semibold text-[#1D3557]">
-                Назначения наставничества
+                История наставничества
               </h2>
 
               <p className="mt-1 text-sm text-slate-500">
-                История назначений наставников наставляемым вашей
+                История наставничества наставников и наставляемых вашей
                 образовательной организации.
               </p>
             </div>

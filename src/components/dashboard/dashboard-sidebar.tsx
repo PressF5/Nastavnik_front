@@ -86,7 +86,7 @@ const ooNavigation: {
   },
   {
     id: "mentorship-assignments",
-    label: "Назначения наставничества",
+    label: "История наставничества",
     icon: ClipboardCheck,
   },
 ];
