@@ -491,10 +491,12 @@ export default function UsersPage() {
                   <article
                     key={item.id}
                     className={`relative flex min-w-0 flex-col rounded-xl border p-4 transition hover:shadow-sm ${
-                      item.hasPasswordResetRequest
-                        ? "border-amber-300 bg-amber-50/80 shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-amber-500"
-                        : "border-slate-200 hover:border-[#457B9D]/50"
-                    }` }
+                      item.isBlock
+                        ? "border-[#d5d9de] bg-[#f3f5f7] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#87919c]"
+                        : item.hasPasswordResetRequest
+                          ? "border-[#e4d9c6] bg-[#faf8f3] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#b49a70]"
+                          : "border-slate-200 hover:border-[#457B9D]/50"
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -504,7 +506,7 @@ export default function UsersPage() {
                         </h3>
 
                         {item.hasPasswordResetRequest && (
-                          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-300">
+                          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f1eadf] px-2.5 py-1 text-xs font-semibold text-[#765f3d] ring-1 ring-inset ring-[#dfd0b8]">
                             <KeyRound size={12} />
                             Ожидает сброса пароля
                           </span>
@@ -534,7 +536,7 @@ export default function UsersPage() {
                       <span
                         className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${
                           item.isBlock
-                            ? "bg-red-50 text-red-700"
+                            ? "bg-[#e7eaee] text-[#59636e]"
                             : "bg-emerald-50 text-emerald-700"
                         }`}
                       >
@@ -588,7 +590,7 @@ export default function UsersPage() {
                             type="button"
                             onClick={() => setUserToReset(item)}
                             className={`${secondaryButton} flex-1`}
-                            style={{ borderColor: "#fde68a", backgroundColor: "#fffbeb", color: "#92400e" }}
+                            style={{ borderColor: "#cdbb9c", backgroundColor: "#ffffff", color: "#765f3d" }}
                           >
                             <KeyRound size={16} />
                             Сбросить пароль
