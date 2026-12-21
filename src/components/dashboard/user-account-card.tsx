@@ -130,11 +130,10 @@ export function UserAccountCard({
               <button
                 type="button"
                 disabled={blockPending}
-                className={`w-full rounded-lg border px-3 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                  user.isBlock
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                    : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                }`}
+                className="w-full rounded-lg border px-3 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50"
+                style={user.isBlock
+                  ? { borderColor: "#a7f3d0", backgroundColor: "#ecfdf5", color: "#047857" }
+                  : { borderColor: "#fecaca", backgroundColor: "#fef2f2", color: "#b91c1c" }}
               >
                 {user.isBlock ? "Разблокировать" : "Заблокировать"}
               </button>
