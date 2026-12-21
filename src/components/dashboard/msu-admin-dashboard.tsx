@@ -139,10 +139,6 @@ export function MsuAdminDashboard() {
   const [ooAdminSearch, setOoAdminSearch] = useState("");
   const [ooAdminPage, setOoAdminPage] = useState(0);
 
-  const [mentorSearchInput, setMentorSearchInput] = useState("");
-  const [mentorSearch, setMentorSearch] = useState("");
-  const [mentorPage, setMentorPage] = useState(0);
-
   const msuQuery = useQuery({
     queryKey: ["msu-admin", user?.id, "current-msu"],
     queryFn: () => apiFetch<Msu>("/api/admin/msus/current"),
@@ -208,20 +204,6 @@ export function MsuAdminDashboard() {
     enabled: user?.role === "MSU_ADMIN",
   });
 
-  const mentorsQuery = useQuery({
-    queryKey: ["msu-admin", user?.id, "mentors", mentorSearch, mentorPage],
-    queryFn: () =>
-      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
-        params: {
-          role: "MENTOR",
-          search: mentorSearch || undefined,
-          page: mentorPage,
-          size: 9,
-        },
-      }),
-    enabled: user?.role === "MSU_ADMIN",
-  });
-
   const organizationContextQuery = useQuery({
     queryKey: ["organization-context", user?.id],
     queryFn: () =>
@@ -245,9 +227,6 @@ export function MsuAdminDashboard() {
       }),
       queryClient.invalidateQueries({
         queryKey: ["msu-admin", user?.id, "pending-mentors"],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["msu-admin", user?.id, "mentors"],
       }),
     ]);
   };
@@ -301,7 +280,6 @@ export function MsuAdminDashboard() {
   const organizations = organizationsQuery.data?.content ?? [];
   const accounts = accountsQuery.data?.content ?? [];
   const pendingMentors = pendingMentorsQuery.data?.content ?? [];
-  const mentors = mentorsQuery.data?.content ?? [];
   const isRefreshing =
     msuQuery.isFetching ||
     organizationsQuery.isFetching ||
@@ -315,7 +293,7 @@ export function MsuAdminDashboard() {
     pendingAdminsQuery.isError ||
     accountsQuery.isError ||
     pendingMentorsQuery.isError ||
-    mentorsQuery.isError;
+    false;
 
   return (
     <main className="min-h-screen bg-[#F8F9FA] text-slate-900">
@@ -632,11 +610,9 @@ export function MsuAdminDashboard() {
 
         {section === "requests" && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <h2 className="font-semibold text-[#1D3557]">
-              Заявки администраторов ОО
-            </h2>
+            <h2 className="font-semibold text-[#1D3557]">Заявки</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Подтверждение или отклонение регистрации
+              Заявки на регистрацию администраторов ОО и наставников вашего МСУ.
             </p>
             {pendingAdminsQuery.isPending ? (
               <p className="py-10 text-sm text-slate-500">
@@ -717,57 +693,6 @@ export function MsuAdminDashboard() {
                 </div>
               )}
             </div>
-          </section>
-        )}
-
-        {section === "mentor-requests" && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <h2 className="font-semibold text-[#1D3557]">Заявки наставников</h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Подтверждение или отклонение регистрации наставников вашего МСУ
-            </p>
-
-            {pendingMentorsQuery.isPending ? (
-              <p className="py-10 text-sm text-slate-500">
-                Загружаем заявки...
-              </p>
-            ) : pendingMentors.length === 0 ? (
-              <p className="py-10 text-sm text-slate-500">
-                Нет заявок наставников, ожидающих подтверждения.
-              </p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {pendingMentors.map((mentor) => (
-                  <UserRequestCard
-                    key={mentor.id}
-                    user={mentor}
-                    icon={<Users size={22} />}
-                    roleLabel="Наставник"
-                    details={[
-                      {
-                        label: "Образовательная организация",
-                        value:
-                          mentor.educationalOrganizationName ?? "Не указана",
-                      },
-                    ]}
-                    pending={decisionMutation.isPending}
-                    onApprove={() =>
-                      decisionMutation.mutate({
-                        id: mentor.id,
-                        action: "approve",
-                      })
-                    }
-                    onReject={() =>
-                      decisionMutation.mutate({
-                        id: mentor.id,
-                        action: "reject",
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            )}
           </section>
         )}
 
