@@ -75,14 +75,9 @@ const ooNavigation: {
 }[] = [
   { id: "overview", label: "Обзор", icon: LayoutDashboard },
   {
-    id: "mentee-requests",
-    label: "Заявки наставляемых",
+    id: "requests",
+    label: "Заявки",
     icon: ClipboardCheck,
-  },
-  {
-    id: "mentees",
-    label: "Наставляемые",
-    icon: Users,
   },
   {
     id: "mentor-assignment",
