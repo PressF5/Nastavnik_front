@@ -490,7 +490,11 @@ export default function UsersPage() {
                 {users.map((item) => (
                   <article
                     key={item.id}
-                    className="flex min-w-0 flex-col rounded-xl border border-slate-200 p-4 transition hover:border-[#457B9D]/50 hover:shadow-sm"
+                    className={`relative flex min-w-0 flex-col rounded-xl border p-4 transition hover:shadow-sm ${
+                      item.hasPasswordResetRequest
+                        ? "border-amber-300 bg-amber-50/80 shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-amber-500"
+                        : "border-slate-200 hover:border-[#457B9D]/50"
+                    }` }
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -498,6 +502,13 @@ export default function UsersPage() {
                           {item.lastName} {item.firstName}{" "}
                           {item.middleName ?? ""}
                         </h3>
+
+                        {item.hasPasswordResetRequest && (
+                          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-300">
+                            <KeyRound size={12} />
+                            Ожидает сброса пароля
+                          </span>
+                        )}
 
                         <p className="mt-1 break-all text-sm text-slate-500">
                           {item.email}
