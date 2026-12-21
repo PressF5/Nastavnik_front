@@ -132,8 +132,8 @@ export function UserAccountCard({
                 disabled={blockPending}
                 className={`w-full rounded-lg border px-3 py-2.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   user.isBlock
-                    ? "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                    : "border-red-200 text-red-700 hover:bg-red-50"
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
                 }`}
               >
                 {user.isBlock ? "Разблокировать" : "Заблокировать"}
