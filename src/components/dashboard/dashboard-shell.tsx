@@ -24,7 +24,7 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
 
   const { section, setSection, collapsed, setMobileOpen } =
     useDashboardShell();
-  const { mode, cycleMode } = useTheme();
+  const { mode, setMode } = useTheme();
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -119,15 +119,25 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={cycleMode}
-              aria-label={`Текущая настройка: ${themeLabel}. Нажмите, чтобы изменить тему.`}
-              title={`Тема: ${themeLabel}. Нажмите для переключения.`}
-              className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
-            >
-              <ThemeIcon size={18} />
-            </button>
+            <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-slate-700">
+              <ThemeIcon size={17} aria-hidden="true" />
+              <label htmlFor="theme-mode" className="sr-only">
+                Тема оформления
+              </label>
+              <select
+                id="theme-mode"
+                value={mode}
+                onChange={(event) =>
+                  setMode(event.target.value as "light" | "dark" | "system")
+                }
+                aria-label={`Тема оформления: ${themeLabel}`}
+                className="h-9 cursor-pointer bg-transparent pr-1 text-sm font-medium outline-none"
+              >
+                <option value="light">Светлая тема</option>
+                <option value="dark">Тёмная тема</option>
+                <option value="system">Системная тема</option>
+              </select>
+            </div>
             <NotificationCenter />
           </div>
         </header>
