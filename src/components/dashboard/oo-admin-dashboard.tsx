@@ -17,7 +17,6 @@ import { apiFetch } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/store/auth-store";
 import { useDashboardShell } from "@/components/dashboard/dashboard-shell-context";
-import { UserAccountCard } from "@/components/dashboard/user-account-card";
 import { UserRequestCard } from "@/components/dashboard/user-request-card";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import {
@@ -367,9 +366,6 @@ export function OoAdminDashboard() {
   const [requestSearch, setRequestSearch] = useState("");
   const [requestPage, setRequestPage] = useState(0);
 
-  const [menteeSearchInput, setMenteeSearchInput] = useState("");
-  const [menteeSearch, setMenteeSearch] = useState("");
-  const [menteePage, setMenteePage] = useState(0);
   const [selectedMenteeId, setSelectedMenteeId] = useState("");
   const [assignmentMode, setAssignmentMode] =
     useState<AssignmentMode>("automatic");
@@ -406,14 +402,13 @@ export function OoAdminDashboard() {
   });
 
   const menteesQuery = useQuery({
-    queryKey: ["oo-admin", user?.id, "mentees", menteeSearch, menteePage],
+    queryKey: ["oo-admin", user?.id, "mentees"],
     queryFn: () =>
       apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
         params: {
           role: "MENTEE",
-          search: menteeSearch || undefined,
-          page: menteePage,
-          size: PAGE_SIZE,
+          page: 0,
+          size: 1,
         },
       }),
     enabled: user?.role === "OO_ADMIN",
@@ -610,7 +605,6 @@ export function OoAdminDashboard() {
   });
 
   const pendingMentees = pendingMenteesQuery.data?.content ?? [];
-  const mentees = menteesQuery.data?.content ?? [];
   const mentorshipAssignments = mentorshipAssignmentsQuery.data?.content ?? [];
 
   const isRefreshing =
@@ -728,7 +722,7 @@ export function OoAdminDashboard() {
                 </p>
               ) : pendingMentees.length === 0 ? (
                 <p className="py-8 text-sm text-slate-500">
-                  Нет заявок, ожидающих подтверждения.
+                  Заявок на подтверждение нет.
                 </p>
               ) : (
                 <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -766,7 +760,7 @@ export function OoAdminDashboard() {
               {pendingMentees.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setSection("mentee-requests")}
+                  onClick={() => setSection("requests")}
                   className="mt-5 text-sm font-semibold text-[#457B9D] hover:underline"
                 >
                   Все заявки
@@ -776,14 +770,14 @@ export function OoAdminDashboard() {
           </>
         )}
 
-        {section === "mentee-requests" && (
+        {section === "requests" && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
             <h2 className="font-semibold text-[#1D3557]">
-              Заявки наставляемых
+              Заявки
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
-              Подтверждение или отклонение регистрации
+              Проверяйте данные наставляемых и подтверждайте регистрации в пределах вашей образовательной организации.
             </p>
 
             <form
@@ -894,118 +888,6 @@ export function OoAdminDashboard() {
                   </div>
                 </div>
               )}
-          </section>
-        )}
-
-        {section === "mentees" && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <h2 className="font-semibold text-[#1D3557]">Наставляемые</h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Учётные записи наставляемых вашей образовательной организации
-            </p>
-
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                setMenteePage(0);
-                setMenteeSearch(menteeSearchInput.trim());
-              }}
-              className="mt-5 flex flex-col gap-3 sm:flex-row"
-            >
-              <input
-                type="search"
-                value={menteeSearchInput}
-                onChange={(event) => setMenteeSearchInput(event.target.value)}
-                placeholder="Поиск по ФИО или электронной почте"
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20"
-              />
-
-              <button type="submit" className={primaryButton}>
-                Найти
-              </button>
-
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() => {
-                  setMenteeSearchInput("");
-                  setMenteeSearch("");
-                  setMenteePage(0);
-                }}
-              >
-                Сбросить
-              </button>
-            </form>
-
-            {menteesQuery.isPending ? (
-              <p className="py-10 text-sm text-slate-500">
-                Загружаем наставляемых...
-              </p>
-            ) : mentees.length === 0 ? (
-              <p className="py-10 text-sm text-slate-500">
-                Наставляемые пока не зарегистрированы.
-              </p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {mentees.map((mentee) => (
-                  <UserAccountCard
-                    key={mentee.id}
-                    user={mentee}
-                    icon={<UserRound size={22} />}
-                    roleLabel="Наставляемый"
-                    details={[
-                      {
-                        label: "Образовательная организация",
-                        value:
-                          mentee.educationalOrganizationName ?? "Не указана",
-                      },
-                    ]}
-                    blockPending={blockMutation.isPending}
-                    onToggleBlock={(action) =>
-                      blockMutation.mutate({
-                        id: mentee.id,
-                        action,
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            )}
-            {menteesQuery.data && menteesQuery.data.totalPages > 0 && (
-              <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row">
-                <p className="text-sm text-slate-500">
-                  Всего наставляемых: {menteesQuery.data.totalElements}
-                </p>
-
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={menteesQuery.data.first}
-                    onClick={() =>
-                      setMenteePage((page) => Math.max(0, page - 1))
-                    }
-                    className={secondaryButton}
-                  >
-                    Назад
-                  </button>
-
-                  <span className="text-sm text-slate-600">
-                    Страница {menteesQuery.data.number + 1} из{" "}
-                    {menteesQuery.data.totalPages}
-                  </span>
-
-                  <button
-                    type="button"
-                    disabled={menteesQuery.data.last}
-                    onClick={() => setMenteePage((page) => page + 1)}
-                    className={secondaryButton}
-                  >
-                    Далее
-                  </button>
-                </div>
-              </div>
-            )}
           </section>
         )}
 
