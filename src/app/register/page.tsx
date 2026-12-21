@@ -35,7 +35,6 @@ type RegistrationForm = {
   role: Role | "";
   msuId: string;
   educationalOrganizationId: string;
-  regionCode: string;
 };
 
 type FormSubmitEvent = Parameters<
@@ -53,7 +52,6 @@ const initialForm: RegistrationForm = {
   role: "",
   msuId: "",
   educationalOrganizationId: "",
-  regionCode: "",
 };
 
 const roles: { value: Role; label: string }[] = [
@@ -290,15 +288,6 @@ export default function RegisterPage() {
       return;
     }
 
-    if (
-      form.role === "REGION_ADMIN" &&
-      (!Number.isSafeInteger(Number(form.regionCode)) ||
-        Number(form.regionCode) <= 0)
-    ) {
-      setError("Укажите корректный положительный код региона.");
-      return;
-    }
-
     if (requiresOrganization && !form.educationalOrganizationId) {
       setError("Выберите образовательную организацию.");
       return;
@@ -317,9 +306,6 @@ export default function RegisterPage() {
           password: form.password,
           birthDate: form.birthDate,
           role: form.role,
-
-          regionCode:
-            form.role === "REGION_ADMIN" ? Number(form.regionCode) : null,
 
           msuId: requiresMsu ? Number(form.msuId) : null,
 
@@ -518,32 +504,7 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {form.role === "REGION_ADMIN" ? (
-              <div>
-                <h2 className="text-lg font-semibold text-[#1D3557]">
-                  Данные региона
-                </h2>
-
-                <label className="mt-4 block text-sm font-medium text-slate-700">
-                  Код региона *
-                  <input
-                    className={inputClass}
-                    type="number"
-                    required
-                    min={1}
-                    step={1}
-                    value={form.regionCode}
-                    onChange={(e) => updateField("regionCode", e.target.value)}
-                    placeholder="Например, 1"
-                  />
-                </label>
-
-                <p className="mt-2 text-xs text-slate-500">
-                  Укажите код региона, созданного при первоначальной настройке
-                  системы.
-                </p>
-              </div>
-            ) : form.role ? (
+            {form.role && form.role !== "REGION_ADMIN" ? (
               <div>
                 <h2 className="text-lg font-semibold text-[#1D3557]">
                   Организация
