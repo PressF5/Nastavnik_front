@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  FileDown,
   History,
   RefreshCw,
   UserRound,
@@ -553,6 +554,27 @@ export function OoAdminDashboard() {
 
     onError: (error) => {
       toast.error("Не удалось изменить блокировку", {
+        description: errorMessage(error),
+      });
+    },
+  });
+
+  const orderPdfMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<Blob>("/api/admin/mentorship-assignments/order/pdf"),
+
+    onSuccess: (pdf) => {
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "prikaz-nastavnicheskie-pary.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    },
+
+    onError: (error) => {
+      toast.error("Не удалось сформировать приказ", {
         description: errorMessage(error),
       });
     },
@@ -1123,15 +1145,29 @@ export function OoAdminDashboard() {
 
         {section === "mentorship-assignments" && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <div>
-              <h2 className="font-semibold text-[#1D3557]">
-                История наставничества
-              </h2>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="font-semibold text-[#1D3557]">
+                  История наставничества
+                </h2>
 
-              <p className="mt-1 text-sm text-slate-500">
-                История наставничества наставников и наставляемых вашей
-                образовательной организации.
-              </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  История наставничества наставников и наставляемых вашей
+                  образовательной организации.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => orderPdfMutation.mutate()}
+                disabled={orderPdfMutation.isPending}
+                className={primaryButton}
+              >
+                <FileDown size={16} />
+                {orderPdfMutation.isPending
+                  ? "Формируем приказ..."
+                  : "Сформировать приказ (PDF)"}
+              </button>
             </div>
 
             <form
