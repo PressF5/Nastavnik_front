@@ -475,7 +475,7 @@ export function MsuAdminDashboard() {
 
                   <button
                     type="button"
-                    onClick={() => setSection("mentor-requests")}
+                    onClick={() => setSection("requests")}
                     className="text-sm font-semibold text-[#457B9D] hover:underline"
                   >
                     Все заявки
@@ -678,6 +678,45 @@ export function MsuAdminDashboard() {
                 ))}
               </div>
             )}
+
+            <div className="mt-8 border-t border-slate-200 pt-6">
+              <h3 className="font-semibold text-[#1D3557]">Заявки наставников</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                Подтверждение или отклонение регистрации наставников вашего МСУ
+              </p>
+
+              {pendingMentorsQuery.isPending ? (
+                <p className="py-8 text-sm text-slate-500">Загружаем заявки наставников...</p>
+              ) : pendingMentors.length === 0 ? (
+                <p className="py-8 text-sm text-slate-500">
+                  Нет заявок наставников, ожидающих подтверждения.
+                </p>
+              ) : (
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {pendingMentors.map((mentor) => (
+                    <UserRequestCard
+                      key={mentor.id}
+                      user={mentor}
+                      icon={<Users size={22} />}
+                      roleLabel="Наставник"
+                      details={[
+                        {
+                          label: "Образовательная организация",
+                          value: mentor.educationalOrganizationName ?? "Не указана",
+                        },
+                      ]}
+                      pending={decisionMutation.isPending}
+                      onApprove={() =>
+                        decisionMutation.mutate({ id: mentor.id, action: "approve" })
+                      }
+                      onReject={() =>
+                        decisionMutation.mutate({ id: mentor.id, action: "reject" })
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         )}
 
@@ -727,229 +766,6 @@ export function MsuAdminDashboard() {
                     }
                   />
                 ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {section === "mentor-accounts" && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="space-y-4">
-              <div>
-                <h2 className="font-semibold text-[#1D3557]">Наставники</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Учётные записи наставников образовательных организаций вашего
-                  МСУ
-                </p>
-              </div>
-
-              <form
-                className="flex w-full gap-2 sm:max-w-md"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setMentorPage(0);
-                  setMentorSearch(mentorSearchInput.trim());
-                }}
-              >
-                <div className="relative min-w-0 flex-1">
-                  <Search
-                    size={16}
-                    className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    type="search"
-                    value={mentorSearchInput}
-                    onChange={(event) =>
-                      setMentorSearchInput(event.target.value)
-                    }
-                    placeholder="Поиск по ФИО или электронной почте"
-                    className={`${inputClass} pl-9`}
-                  />
-                </div>
-
-                <button type="submit" className={secondaryButton}>
-                  <Search size={16} />
-                  Найти
-                </button>
-              </form>
-            </div>
-
-            {mentorsQuery.isPending ? (
-              <p className="py-10 text-sm text-slate-500">
-                Загружаем наставников...
-              </p>
-            ) : mentors.length === 0 ? (
-              <p className="py-10 text-sm text-slate-500">
-                {mentorSearch
-                  ? "По вашему запросу ничего не найдено."
-                  : "Наставники не найдены."}
-              </p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {mentors.map((mentor) => (
-                  <UserAccountCard
-                    key={mentor.id}
-                    user={mentor}
-                    icon={<Users size={22} />}
-                    roleLabel="Наставник"
-                    details={[
-                      {
-                        label: "Образовательная организация",
-                        value:
-                          mentor.educationalOrganizationName ?? "Не указана",
-                      },
-                    ]}
-                    blockPending={blockMutation.isPending}
-                    onToggleBlock={(action) =>
-                      blockMutation.mutate({ id: mentor.id, action })
-                    }
-                  />
-                ))}
-              </div>
-            )}
-
-            {mentorsQuery.data && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm text-slate-600">
-                <span>Всего: {mentorsQuery.data.totalElements}</span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className={secondaryButton}
-                    disabled={mentorsQuery.data.first}
-                    onClick={() =>
-                      setMentorPage((page) => Math.max(0, page - 1))
-                    }
-                  >
-                    Назад
-                  </button>
-
-                  <span>
-                    Страница {mentorPage + 1} из{" "}
-                    {Math.max(1, mentorsQuery.data.totalPages)}
-                  </span>
-
-                  <button
-                    type="button"
-                    className={secondaryButton}
-                    disabled={mentorsQuery.data.last}
-                    onClick={() => setMentorPage((page) => page + 1)}
-                  >
-                    Вперёд
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
-        {section === "oo-accounts" && (
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-            <div className="space-y-4">
-              <div>
-                <h2 className="font-semibold text-[#1D3557]">
-                  Администраторы ОО
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Учётные записи образовательных организаций вашего МСУ
-                </p>
-              </div>
-
-              <form
-                className="flex w-full gap-2 sm:max-w-md"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setOoAdminPage(0);
-                  setOoAdminSearch(ooAdminSearchInput.trim());
-                }}
-              >
-                <div className="relative min-w-0 flex-1">
-                  <Search
-                    size={16}
-                    className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    type="search"
-                    value={ooAdminSearchInput}
-                    onChange={(event) =>
-                      setOoAdminSearchInput(event.target.value)
-                    }
-                    placeholder="Поиск по ФИО или электронной почте"
-                    className={`${inputClass} pl-9`}
-                  />
-                </div>
-
-                <button type="submit" className={secondaryButton}>
-                  <Search size={16} />
-                  Найти
-                </button>
-              </form>
-            </div>
-
-            {accountsQuery.isPending ? (
-              <p className="py-10 text-sm text-slate-500">
-                Загружаем учётные записи...
-              </p>
-            ) : accounts.length === 0 ? (
-              <p className="py-10 text-sm text-slate-500">
-                {ooAdminSearch
-                  ? "По вашему запросу ничего не найдено."
-                  : "Учётные записи не найдены."}
-              </p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {accounts.map((admin) => (
-                  <UserAccountCard
-                    key={admin.id}
-                    user={admin}
-                    icon={<Building2 size={22} />}
-                    roleLabel="Администратор образовательной организации"
-                    details={[
-                      {
-                        label: "Образовательная организация",
-                        value:
-                          admin.educationalOrganizationName ?? "Не указана",
-                      },
-                    ]}
-                    blockPending={blockMutation.isPending}
-                    onToggleBlock={(action) =>
-                      blockMutation.mutate({ id: admin.id, action })
-                    }
-                  />
-                ))}
-              </div>
-            )}
-
-            {accountsQuery.data && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm text-slate-600">
-                <span>Всего: {accountsQuery.data.totalElements}</span>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className={secondaryButton}
-                    disabled={accountsQuery.data.first}
-                    onClick={() =>
-                      setOoAdminPage((page) => Math.max(0, page - 1))
-                    }
-                  >
-                    Назад
-                  </button>
-
-                  <span>
-                    Страница {ooAdminPage + 1} из{" "}
-                    {Math.max(1, accountsQuery.data.totalPages)}
-                  </span>
-
-                  <button
-                    type="button"
-                    className={secondaryButton}
-                    disabled={accountsQuery.data.last}
-                    onClick={() => setOoAdminPage((page) => page + 1)}
-                  >
-                    Вперёд
-                  </button>
-                </div>
               </div>
             )}
           </section>
