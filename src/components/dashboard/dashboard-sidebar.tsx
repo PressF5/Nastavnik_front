@@ -33,10 +33,7 @@ const regionNavigation: {
 }[] = [
   { id: "overview", label: "Обзор", icon: LayoutDashboard },
   { id: "msus", label: "Управление МСУ и ОО", icon: Building2 },
-  { id: "region-organizations", label: "Реестр ОО", icon: Building2 },
   { id: "requests", label: "Заявки", icon: ClipboardCheck },
-  { id: "accounts", label: "Администраторы МСУ", icon: UserRound },
-  { id: "oo-accounts", label: "Администраторы ОО", icon: Building2 },
   { id: "academic-years", label: "Учебные годы", icon: CalendarDays },
 ];
 
@@ -69,7 +66,6 @@ const msuNavigation: {
     icon: Building2,
   },
   { id: "requests", label: "Заявки администраторов ОО", icon: ClipboardCheck },
-  { id: "oo-accounts", label: "Администраторы ОО", icon: UserRound },
   {
     id: "mentor-requests",
     label: "Заявки наставников",
