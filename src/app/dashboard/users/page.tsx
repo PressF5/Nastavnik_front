@@ -557,7 +557,8 @@ export default function UsersPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedUser(item)}
-                        className={`${secondaryButton} flex-1 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}
+                        className={`${secondaryButton} flex-1`}
+                        style={{ borderColor: "#bfdbfe", backgroundColor: "#eff6ff", color: "#1d4ed8" }}
                       >
                         <Eye size={16} />
                         Профиль
@@ -575,7 +576,8 @@ export default function UsersPage() {
                           <button
                             type="button"
                             onClick={() => setUserToReset(item)}
-                            className={`${secondaryButton} flex-1 border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100`}
+                            className={`${secondaryButton} flex-1`}
+                            style={{ borderColor: "#fde68a", backgroundColor: "#fffbeb", color: "#92400e" }}
                           >
                             <KeyRound size={16} />
                             Сбросить пароль
@@ -586,11 +588,10 @@ export default function UsersPage() {
                         <button
                           type="button"
                           onClick={() => setUserToChangeBlockStatus(item)}
-                          className={`${secondaryButton} w-full ${
-                            item.isBlock
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                              : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                          }`}
+                          className={`${secondaryButton} w-full`}
+                          style={item.isBlock
+                            ? { borderColor: "#a7f3d0", backgroundColor: "#ecfdf5", color: "#047857" }
+                            : { borderColor: "#fecaca", backgroundColor: "#fef2f2", color: "#b91c1c" }}
                         >
                           {item.isBlock ? "Разблокировать" : "Заблокировать"}
                         </button>
