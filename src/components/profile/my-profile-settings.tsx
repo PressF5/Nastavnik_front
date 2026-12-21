@@ -25,6 +25,7 @@ type MyProfile = {
   lastName: string;
   middleName: string | null;
   birthDate: string;
+  position: string | null;
   role: string;
   accountStatus: string;
 };
@@ -35,6 +36,7 @@ type UpdateProfileRequest = {
   middleName: string | null;
   birthDate: string;
   email: string;
+  position: string | null;
 };
 
 type ChangePasswordRequest = {
@@ -67,6 +69,7 @@ export function MyProfileSettings() {
   const [lastName, setLastName] = useState("");
   const [middleName, setMiddleName] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [position, setPosition] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -95,6 +98,7 @@ export function MyProfileSettings() {
     setMiddleName(profile.middleName ?? "");
     setBirthDate(profile.birthDate);
     setEmail(profile.email);
+    setPosition(profile.position ?? "");
   }, [profile]);
 
   const updateProfileMutation = useMutation({
@@ -175,6 +179,7 @@ export function MyProfileSettings() {
       middleName: middleName.trim() || null,
       birthDate,
       email: email.trim(),
+      position: position.trim() || null,
     });
   }
 
@@ -205,6 +210,7 @@ export function MyProfileSettings() {
     setMiddleName(profile.middleName ?? "");
     setBirthDate(profile.birthDate);
     setEmail(profile.email);
+    setPosition(profile.position ?? "");
 
     setIsEditing(false);
   }
@@ -305,6 +311,22 @@ export function MyProfileSettings() {
                 />
               </label>
 
+              {(profile.role === "OO_ADMIN" ||
+                profile.role === "MENTOR" ||
+                profile.role === "MENTEE") && (
+                <label className="block text-sm font-medium text-slate-700 sm:col-span-2">
+                  Должность
+                  <input
+                    className={inputClass}
+                    value={position}
+                    disabled={updateProfileMutation.isPending}
+                    required
+                    maxLength={150}
+                    onChange={(event) => setPosition(event.target.value)}
+                  />
+                </label>
+              )}
+
               <label className="block text-sm font-medium text-slate-700">
                 Дата рождения
                 <input
@@ -394,6 +416,17 @@ export function MyProfileSettings() {
                   : "Не указана"}
               </p>
             </div>
+
+            {(profile.role === "OO_ADMIN" ||
+              profile.role === "MENTOR" ||
+              profile.role === "MENTEE") && (
+              <div className="sm:col-span-2">
+                <p className="text-xs text-slate-500">Должность</p>
+                <p className="mt-1 text-sm font-medium text-slate-800">
+                  {profile.position || "Не указана"}
+                </p>
+              </div>
+            )}
 
             <div className="sm:col-span-2">
               <p className="text-xs text-slate-500">Электронная почта</p>
