@@ -285,15 +285,13 @@ export function MsuAdminDashboard() {
     organizationsQuery.isFetching ||
     pendingAdminsQuery.isFetching ||
     accountsQuery.isFetching ||
-    pendingMentorsQuery.isFetching ||
-    mentorsQuery.isFetching;
+    pendingMentorsQuery.isFetching;
   const hasError =
     msuQuery.isError ||
     organizationsQuery.isError ||
     pendingAdminsQuery.isError ||
     accountsQuery.isError ||
-    pendingMentorsQuery.isError ||
-    false;
+    pendingMentorsQuery.isError;
 
   return (
     <main className="min-h-screen bg-[#F8F9FA] text-slate-900">
