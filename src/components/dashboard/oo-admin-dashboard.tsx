@@ -26,7 +26,7 @@ import {
 } from "@/components/dashboard/organization-hierarchy-card";
 import { UserProfileDialog } from "@/components/dashboard/user-profile-dialog";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type AdminUser = {
   id: number;
@@ -39,6 +39,12 @@ type AdminUser = {
   accountStatus: "PENDING" | "ACCEPTED" | "REJECTED";
   educationalOrganizationName: string | null;
   msuName: string | null;
+};
+
+type AcademicYearOption = {
+  id: number;
+  name: string;
+  status: string;
 };
 
 type SpringPage<T> = {
@@ -373,6 +379,7 @@ export function OoAdminDashboard() {
     "ALL" | "PENDING" | "ACCEPTED" | "REJECTED" | "ENDED"
   >("ALL");
   const [assignmentPage, setAssignmentPage] = useState(0);
+  const [selectedOrderAcademicYearId, setSelectedOrderAcademicYearId] = useState("");
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<Set<number>>(
     () => new Set(),
   );
@@ -407,6 +414,25 @@ export function OoAdminDashboard() {
       }),
     enabled: user?.role === "OO_ADMIN",
   });
+
+  const availableAcademicYearsQuery = useQuery({
+    queryKey: ["oo-admin", user?.id, "available-academic-years"],
+    queryFn: () =>
+      apiFetch<AcademicYearOption[]>("/api/academic-years/available"),
+    enabled: user?.role === "OO_ADMIN",
+  });
+
+  useEffect(() => {
+    if (
+      !selectedOrderAcademicYearId &&
+      availableAcademicYearsQuery.data &&
+      availableAcademicYearsQuery.data.length > 0
+    ) {
+      setSelectedOrderAcademicYearId(
+        String(availableAcademicYearsQuery.data[0].id),
+      );
+    }
+  }, [availableAcademicYearsQuery.data, selectedOrderAcademicYearId]);
 
   const organizationContextQuery = useQuery({
     queryKey: ["organization-context", user?.id],
@@ -561,7 +587,13 @@ export function OoAdminDashboard() {
 
   const orderPdfMutation = useMutation({
     mutationFn: () =>
-      apiFetch<Blob>("/api/admin/mentorship-assignments/order/pdf"),
+      apiFetch<Blob>("/api/admin/mentorship-assignments/order/pdf", {
+        params: {
+          academicYearId: selectedOrderAcademicYearId
+            ? Number(selectedOrderAcademicYearId)
+            : undefined,
+        },
+      }),
 
     onSuccess: (pdf) => {
       const url = URL.createObjectURL(pdf);
@@ -1157,17 +1189,40 @@ export function OoAdminDashboard() {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => orderPdfMutation.mutate()}
-                disabled={orderPdfMutation.isPending}
-                className={primaryButton}
-              >
-                <FileDown size={16} />
-                {orderPdfMutation.isPending
-                  ? "Формируем приказ..."
-                  : "Сформировать приказ (PDF)"}
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select
+                  aria-label="Учебный год для приказа"
+                  value={selectedOrderAcademicYearId}
+                  onChange={(event) =>
+                    setSelectedOrderAcademicYearId(event.target.value)
+                  }
+                  disabled={
+                    availableAcademicYearsQuery.isPending ||
+                    (availableAcademicYearsQuery.data?.length ?? 0) === 0
+                  }
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20"
+                >
+                  {availableAcademicYearsQuery.data?.map((year) => (
+                    <option key={year.id} value={year.id}>
+                      {year.name}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => orderPdfMutation.mutate()}
+                  disabled={
+                    orderPdfMutation.isPending || !selectedOrderAcademicYearId
+                  }
+                  className={primaryButton}
+                >
+                  <FileDown size={16} />
+                  {orderPdfMutation.isPending
+                    ? "Формируем приказ..."
+                    : "Сформировать приказ (PDF)"}
+                </button>
+              </div>
             </div>
 
             <form
