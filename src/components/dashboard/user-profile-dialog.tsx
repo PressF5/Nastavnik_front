@@ -318,7 +318,11 @@ export function UserProfileDialog({
                       value={formatDate(profile.birthDate)}
                     />
 
-                    <InfoItem label="Должность" value={profile.position} />
+                    {(profile.role === "OO_ADMIN" ||
+                      profile.role === "MENTOR" ||
+                      profile.role === "MENTEE") && (
+                      <InfoItem label="Должность" value={profile.position} />
+                    )}
 
                     <InfoItem
                       label="Состояние аккаунта"
