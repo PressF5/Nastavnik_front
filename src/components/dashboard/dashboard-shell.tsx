@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { Menu, Moon, PanelLeft, Sun, Monitor } from "lucide-react";
+import { Menu, Moon, PanelLeft, Sun, Monitor, ChevronDown } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { apiFetch } from "@/lib/api-client";
@@ -28,6 +28,7 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
 
   const isInitialized = useAuthStore((state) => state.isInitialized);
   const queryClient = useQueryClient();
@@ -77,15 +78,13 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
               ? "Муниципальное управление"
               : "Панель управления";
 
-  const themeLabel =
-    mode === "light"
-      ? "Светлая тема"
-      : mode === "dark"
-        ? "Тёмная тема"
-        : "Системная тема";
-
-  const ThemeIcon =
-    mode === "light" ? Sun : mode === "dark" ? Moon : Monitor;
+  const themeOptions = [
+    { value: "light", label: "Светлая тема", Icon: Sun },
+    { value: "dark", label: "Тёмная тема", Icon: Moon },
+    { value: "system", label: "Системная тема", Icon: Monitor },
+  ] as const;
+  const selectedTheme = themeOptions.find((option) => option.value === mode) ?? themeOptions[2];
+  const SelectedThemeIcon = selectedTheme.Icon;
 
   if (!isInitialized || !user || user.mustChangePassword) {
     return (
@@ -119,24 +118,63 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-slate-700">
-              <ThemeIcon size={17} aria-hidden="true" />
-              <label htmlFor="theme-mode" className="sr-only">
-                Тема оформления
-              </label>
-              <select
-                id="theme-mode"
-                value={mode}
-                onChange={(event) =>
-                  setMode(event.target.value as "light" | "dark" | "system")
+            <div
+              className="relative"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setIsThemeMenuOpen(false);
                 }
-                aria-label={`Тема оформления: ${themeLabel}`}
-                className="h-9 cursor-pointer bg-transparent pr-1 text-sm font-medium outline-none"
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setIsThemeMenuOpen(false);
+                }
+              }}
+            >
+              <button
+                type="button"
+                aria-haspopup="true"
+                aria-expanded={isThemeMenuOpen}
+                aria-label={`Тема оформления: ${selectedTheme.label}`}
+                onClick={() => setIsThemeMenuOpen((open) => !open)}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                <option value="light">Светлая тема</option>
-                <option value="dark">Тёмная тема</option>
-                <option value="system">Системная тема</option>
-              </select>
+                <SelectedThemeIcon size={17} aria-hidden="true" />
+                <span className="hidden sm:inline">{selectedTheme.label}</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </button>
+
+              {isThemeMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Выбор темы оформления"
+                  className="absolute right-0 top-full z-50 mt-2 min-w-48 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg"
+                >
+                  {themeOptions.map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={mode === value}
+                      onClick={() => {
+                        setMode(value);
+                        setIsThemeMenuOpen(false);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                        mode === value
+                          ? "bg-blue-50 font-semibold text-blue-700"
+                          : "text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <Icon size={17} aria-hidden="true" />
+                      <span>{label}</span>
+                      {mode === value && (
+                        <span className="ml-auto text-xs" aria-hidden="true">✓</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <NotificationCenter />
           </div>
