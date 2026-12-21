@@ -67,6 +67,7 @@ export default function ForgotPasswordPage() {
                 <option value="MENTOR">Наставник</option>
                 <option value="OO_ADMIN">Администратор ОО</option>
                 <option value="MSU_ADMIN">Администратор МСУ</option>
+                <option value="REGION_ADMIN">Администратор региона</option>
               </select>
             </label>
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
