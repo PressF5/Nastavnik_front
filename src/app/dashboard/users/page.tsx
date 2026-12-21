@@ -478,10 +478,10 @@ export default function UsersPage() {
             <div className="py-16 text-center">
               <Users className="mx-auto size-10 text-slate-300" />
               <p className="mt-3 font-medium text-[#1D3557]">
-                Пользователи не найдены
+                {passwordResetRequestsOnly ? "Заявок на сброс пароля нет" : "Пользователи не найдены"}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                Измените параметры поиска или фильтры.
+                {passwordResetRequestsOnly ? "Новых заявок для обработки нет." : "Измените параметры поиска или фильтры."}
               </p>
             </div>
           ) : (
