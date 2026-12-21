@@ -10,6 +10,7 @@ export type AdminUserListItem = {
   lastName: string;
   middleName: string | null;
   isBlock: boolean;
+  hasPasswordResetRequest: boolean;
   role: AdminUserRole;
   accountStatus: AccountStatus;
   educationalOrganizationName: string | null;
