@@ -959,7 +959,7 @@ export default function UsersPage() {
                 </select>
               </label>
 
-              {(newRole === "MSU_ADMIN" || newRole === "MENTOR") && (
+              {newRole === "MSU_ADMIN" && (
                 <label className="block text-sm font-medium text-slate-700">
                   Муниципальное управление
                   <select
@@ -976,7 +976,7 @@ export default function UsersPage() {
                 </label>
               )}
 
-              {(newRole === "OO_ADMIN" || newRole === "MENTEE") && (
+              {(newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && (
                 <label className="block text-sm font-medium text-slate-700">
                   Образовательная организация
                   <select
@@ -1026,15 +1026,15 @@ export default function UsersPage() {
                 type="button"
                 disabled={
                   changeRoleMutation.isPending ||
-                  ((newRole === "MSU_ADMIN" || newRole === "MENTOR") && !selectedMsuId) ||
-                  ((newRole === "OO_ADMIN" || newRole === "MENTEE") && !selectedOrganizationId) ||
+                  (newRole === "MSU_ADMIN" && !selectedMsuId) ||
+                  ((newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && !selectedOrganizationId) ||
                   msusQuery.isError || organizationsQuery.isError
                 }
                 onClick={() => changeRoleMutation.mutate({
                   userId: userToChangeRole.id,
                   role: newRole,
-                  msuId: newRole === "MSU_ADMIN" || newRole === "MENTOR" ? Number(selectedMsuId) : undefined,
-                  educationalOrganizationId: newRole === "OO_ADMIN" || newRole === "MENTEE" ? Number(selectedOrganizationId) : undefined,
+                  msuId: newRole === "MSU_ADMIN" ? Number(selectedMsuId) : undefined,
+                  educationalOrganizationId: newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE" ? Number(selectedOrganizationId) : undefined,
                 })}
                 className={primaryButton}
               >
