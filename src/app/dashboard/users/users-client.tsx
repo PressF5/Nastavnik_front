@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   Trash2,
   MoreVertical,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -684,6 +686,7 @@ export default function UsersPage() {
                                 onClick={() => { setOpenActionsUserId(null); setUserToChangeBlockStatus(item); }}
                                 className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-slate-50 ${item.isBlock ? "text-emerald-700" : "text-slate-700"}`}
                               >
+                                {item.isBlock ? <Unlock size={16} /> : <Lock size={16} />}
                                 {item.isBlock ? "Разблокировать" : "Заблокировать"}
                               </button>
                             )}
