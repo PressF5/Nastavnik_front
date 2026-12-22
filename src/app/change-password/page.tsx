@@ -101,36 +101,36 @@ export default function ChangePasswordPage() {
   }
 
   const inputClassName =
-    "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 pr-12 text-sm text-slate-900 outline-none transition focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20 disabled:bg-slate-100";
+    "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#457B9D] focus:ring-2 focus:ring-[#457B9D]/20 disabled:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800";
 
   if (!isInitialized || !user || !user.mustChangePassword) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F8F9FA]">
+      <main className="flex min-h-screen items-center justify-center bg-[#F8F9FA] dark:bg-slate-950">
         <LoaderCircle className="animate-spin text-[#457B9D]" size={24} />
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F8F9FA] px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+    <main className="flex min-h-screen items-center justify-center bg-[#F8F9FA] px-4 py-10 dark:bg-slate-950">
+      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-800 sm:p-9">
         <div className="mb-7">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D]">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D] dark:bg-sky-900/50 dark:text-sky-200">
             <KeyRound size={23} />
           </div>
 
-          <h1 className="mt-5 text-2xl font-semibold text-[#1D3557]">
+          <h1 className="mt-5 text-2xl font-semibold text-[#1D3557] dark:text-slate-100">
             Смена временного пароля
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
             Для продолжения работы необходимо установить новый пароль. После
             сохранения потребуется повторно войти в систему.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
             Новый пароль
             <span className="relative mt-1 block">
               <input
@@ -153,12 +153,12 @@ export default function ChangePasswordPage() {
                   showNewPassword ? "Скрыть пароль" : "Показать пароль"
                 }
                 aria-pressed={showNewPassword}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-[#1D3557]"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-[#1D3557] dark:text-slate-400 dark:hover:text-slate-100"
               >
                 {showNewPassword ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </span>
-            <span className="mt-1 block text-xs font-normal text-slate-500">
+            <span className="mt-1 block text-xs font-normal text-slate-500 dark:text-slate-400">
               От 8 до 100 символов. Новый пароль должен отличаться от
               временного.
             </span>
@@ -197,7 +197,7 @@ export default function ChangePasswordPage() {
           {error && (
             <p
               role="alert"
-              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200"
             >
               {error}
             </p>
