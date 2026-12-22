@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,6 +18,7 @@ import {
   Building2,
   ShieldCheck,
   Trash2,
+  MoreVertical,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -168,6 +169,8 @@ export default function UsersPage() {
     useState<AdminUserListItem | null>(null);
 
   const [userToDelete, setUserToDelete] = useState<AdminUserListItem | null>(null);
+  const [openActionsUserId, setOpenActionsUserId] = useState<number | null>(null);
+  const actionsMenuRef = useRef<HTMLDivElement | null>(null);
 
   const canAccess =
     user?.role === "REGION_ADMIN" ||
@@ -188,6 +191,27 @@ export default function UsersPage() {
       router.replace("/dashboard");
     }
   }, [isInitialized, user, canAccess, router]);
+
+  useEffect(() => {
+    if (openActionsUserId === null) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!actionsMenuRef.current?.contains(event.target as Node)) {
+        setOpenActionsUserId(null);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenActionsUserId(null);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openActionsUserId]);
 
   const availableRoles: AdminUserRole[] =
     user?.role === "REGION_ADMIN"
@@ -599,8 +623,86 @@ export default function UsersPage() {
                         </p>
                       </div>
 
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E8F0F5] font-semibold text-[#1D3557]">
-                        {item.firstName.charAt(0)}
+                      <div className="relative shrink-0" ref={openActionsUserId === item.id ? actionsMenuRef : null}>
+                        <button
+                          type="button"
+                          aria-label={`Действия для пользователя ${item.lastName} ${item.firstName}`}
+                          aria-haspopup="menu"
+                          aria-expanded={openActionsUserId === item.id}
+                          onClick={() => setOpenActionsUserId((current) => current === item.id ? null : item.id)}
+                          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-[#1D3557] focus:outline-none focus:ring-2 focus:ring-[#457B9D]/30"
+                        >
+                          <MoreVertical size={19} />
+                        </button>
+
+                        {openActionsUserId === item.id && (
+                          <div role="menu" className="absolute right-0 top-full z-30 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => { setOpenActionsUserId(null); setSelectedUser(item); }}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <Eye size={16} /> Профиль
+                            </button>
+
+                            {user.role === "REGION_ADMIN" && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenActionsUserId(null);
+                                  setUserToChangeRole(item);
+                                  setNewRole(item.role === "MENTEE" ? "MENTOR" : "MENTEE");
+                                  setSelectedMsuId("");
+                                  setSelectedOrganizationId("");
+                                }}
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                              >
+                                <ShieldCheck size={16} /> Изменить роль
+                              </button>
+                            )}
+
+                            {item.accountStatus === "ACCEPTED" &&
+                              ((user.role === "OO_ADMIN" && item.role === "MENTEE") ||
+                                (user.role === "MSU_ADMIN" && (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
+                                (user.role === "REGION_ADMIN" && ["REGION_ADMIN", "MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"].includes(item.role))) && (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => { setOpenActionsUserId(null); setUserToReset(item); }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                                >
+                                  <KeyRound size={16} /> Сбросить пароль
+                                </button>
+                              )}
+
+                            {item.accountStatus === "ACCEPTED" && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => { setOpenActionsUserId(null); setUserToChangeBlockStatus(item); }}
+                                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition hover:bg-slate-50 ${item.isBlock ? "text-emerald-700" : "text-slate-700"}`}
+                              >
+                                {item.isBlock ? "Разблокировать" : "Заблокировать"}
+                              </button>
+                            )}
+
+                            {user.role === "REGION_ADMIN" && (
+                              <>
+                                <div className="my-1 border-t border-slate-100" />
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => { setOpenActionsUserId(null); setUserToDelete(item); }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-700 transition hover:bg-red-50"
+                                >
+                                  <Trash2 size={16} /> Удалить учётную запись
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -648,79 +750,7 @@ export default function UsersPage() {
                       )}
                     </div>
 
-                    <div className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedUser(item)}
-                        className={`${secondaryButton} col-span-2 w-full`}
-                        style={{ borderColor: "#bfdbfe", backgroundColor: "#eff6ff", color: "#1d4ed8" }}
-                      >
-                        <Eye size={16} />
-                        Профиль
-                      </button>
-
-                      {user.role === "REGION_ADMIN" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUserToChangeRole(item);
-                            setNewRole(item.role === "MENTEE" ? "MENTOR" : "MENTEE");
-                            setSelectedMsuId("");
-                            setSelectedOrganizationId("");
-                          }}
-                          className={`${secondaryButton} w-full`}
-                        >
-                          <ShieldCheck size={16} />
-                          Изменить роль
-                        </button>
-                      )}
-
-                      {item.accountStatus === "ACCEPTED" &&
-                        ((user.role === "OO_ADMIN" &&
-                          item.role === "MENTEE") ||
-                          (user.role === "MSU_ADMIN" &&
-                            (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
-                          (user.role === "REGION_ADMIN" &&
-                            (item.role === "REGION_ADMIN" ||
-                              item.role === "MSU_ADMIN" ||
-                              item.role === "OO_ADMIN" ||
-                              item.role === "MENTOR" ||
-                              item.role === "MENTEE"))) && (
-                          <button
-                            type="button"
-                            onClick={() => setUserToReset(item)}
-                            className={`${secondaryButton} w-full`}
-                            style={{ borderColor: "#cdbb9c", backgroundColor: "#ffffff", color: "#765f3d" }}
-                          >
-                            <KeyRound size={16} />
-                            Сбросить пароль
-                          </button>
-                        )}
-
-                      {user.role === "REGION_ADMIN" && (
-                        <button
-                          type="button"
-                          onClick={() => setUserToDelete(item)}
-                          className="col-span-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
-                        >
-                          <Trash2 size={16} />
-                          Удалить учётную запись
-                        </button>
-                      )}
-
-                      {item.accountStatus === "ACCEPTED" && (
-                        <button
-                          type="button"
-                          onClick={() => setUserToChangeBlockStatus(item)}
-                          className={`${secondaryButton} col-span-2 w-full`}
-                          style={item.isBlock
-                            ? { borderColor: "#a7f3d0", backgroundColor: "#ecfdf5", color: "#047857" }
-                            : { borderColor: "#fecaca", backgroundColor: "#fef2f2", color: "#b91c1c" }}
-                        >
-                          {item.isBlock ? "Разблокировать" : "Заблокировать"}
-                        </button>
-                      )}
-                    </div>
+                    <div className="mt-5 border-t border-slate-100 pt-4" />
                   </article>
                 ))}
               </div>
