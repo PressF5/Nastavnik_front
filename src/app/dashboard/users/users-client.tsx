@@ -212,21 +212,39 @@ export default function UsersPage() {
 
   const msusQuery = useQuery({
     queryKey: ["region-admin", "msus", "role-change-options"],
-    queryFn: () =>
-      apiFetch<{ content: { id: number; name: string; regionId: number }[] }>(
-        "/api/admin/msus",
-        { params: { page: 0, size: 100 } },
-      ),
+    queryFn: async () => {
+      const content: { id: number; name: string; regionId: number }[] = [];
+      for (let page = 0; ; page += 1) {
+        const result = await apiFetch<{
+          content: { id: number; name: string; regionId: number }[];
+          totalPages: number;
+          last: boolean;
+        }>("/api/admin/msus", { params: { page, size: 50 } });
+        content.push(...result.content);
+        if (result.last || page + 1 >= result.totalPages) break;
+      }
+      return { content };
+    },
     enabled: user?.role === "REGION_ADMIN" && userToChangeRole !== null,
   });
 
   const organizationsQuery = useQuery({
     queryKey: ["region-admin", "educational-organizations", "role-change-options"],
-    queryFn: () =>
-      apiFetch<{ content: { id: number; name: string; msuId: number; msuName: string }[] }>(
-        "/api/admin/educational-organizations",
-        { params: { page: 0, size: 100 } },
-      ),
+    queryFn: async () => {
+      const content: { id: number; name: string; msuId: number; msuName: string }[] = [];
+      for (let page = 0; ; page += 1) {
+        const result = await apiFetch<{
+          content: { id: number; name: string; msuId: number; msuName: string }[];
+          totalPages: number;
+          last: boolean;
+        }>("/api/admin/educational-organizations", {
+          params: { page, size: 50 },
+        });
+        content.push(...result.content);
+        if (result.last || page + 1 >= result.totalPages) break;
+      }
+      return { content };
+    },
     enabled: user?.role === "REGION_ADMIN" && userToChangeRole !== null,
   });
 
