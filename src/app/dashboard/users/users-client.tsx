@@ -627,11 +627,11 @@ export default function UsersPage() {
                       )}
                     </div>
 
-                    <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                    <div className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
                       <button
                         type="button"
                         onClick={() => setSelectedUser(item)}
-                        className={`${secondaryButton} flex-1`}
+                        className={`${secondaryButton} col-span-2 w-full`}
                         style={{ borderColor: "#bfdbfe", backgroundColor: "#eff6ff", color: "#1d4ed8" }}
                       >
                         <Eye size={16} />
@@ -647,7 +647,7 @@ export default function UsersPage() {
                             setSelectedMsuId("");
                             setSelectedOrganizationId("");
                           }}
-                          className={`${secondaryButton} flex-1`}
+                          className={`${secondaryButton} w-full`}
                         >
                           <ShieldCheck size={16} />
                           Изменить роль
@@ -661,12 +661,14 @@ export default function UsersPage() {
                             (item.role === "OO_ADMIN" || item.role === "MENTOR")) ||
                           (user.role === "REGION_ADMIN" &&
                             (item.role === "REGION_ADMIN" ||
-                               item.role === "MSU_ADMIN" ||
-                               item.role === "OO_ADMIN"))) && (
+                              item.role === "MSU_ADMIN" ||
+                              item.role === "OO_ADMIN" ||
+                              item.role === "MENTOR" ||
+                              item.role === "MENTEE"))) && (
                           <button
                             type="button"
                             onClick={() => setUserToReset(item)}
-                            className={`${secondaryButton} flex-1`}
+                            className={`${secondaryButton} w-full`}
                             style={{ borderColor: "#cdbb9c", backgroundColor: "#ffffff", color: "#765f3d" }}
                           >
                             <KeyRound size={16} />
@@ -678,7 +680,7 @@ export default function UsersPage() {
                         <button
                           type="button"
                           onClick={() => setUserToChangeBlockStatus(item)}
-                          className={`${secondaryButton} w-full`}
+                          className={`${secondaryButton} col-span-2 w-full`}
                           style={item.isBlock
                             ? { borderColor: "#a7f3d0", backgroundColor: "#ecfdf5", color: "#047857" }
                             : { borderColor: "#fecaca", backgroundColor: "#fef2f2", color: "#b91c1c" }}
