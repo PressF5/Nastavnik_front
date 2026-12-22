@@ -17,6 +17,7 @@ import {
   CalendarDays,
   Building2,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -165,6 +166,8 @@ export default function UsersPage() {
 
   const [userToChangeBlockStatus, setUserToChangeBlockStatus] =
     useState<AdminUserListItem | null>(null);
+
+  const [userToDelete, setUserToDelete] = useState<AdminUserListItem | null>(null);
 
   const canAccess =
     user?.role === "REGION_ADMIN" ||
@@ -331,6 +334,24 @@ export default function UsersPage() {
         `/api/admin/users/${selectedUser!.id}/audit-history`,
       ),
     enabled: selectedUser !== null,
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (userId: number) =>
+      apiFetch<void>(`/api/admin/users/${userId}`, {
+        method: "DELETE",
+      }),
+    onSuccess: async () => {
+      toast.success("Учётная запись удалена.");
+      setUserToDelete(null);
+      setPage(0);
+      await queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (error) => {
+      toast.error("Не удалось удалить учётную запись.", {
+        description: getErrorMessage(error),
+      });
+    },
   });
 
   const resetPasswordMutation = useMutation({
@@ -675,6 +696,17 @@ export default function UsersPage() {
                             Сбросить пароль
                           </button>
                         )}
+
+                      {user.role === "REGION_ADMIN" && (
+                        <button
+                          type="button"
+                          onClick={() => setUserToDelete(item)}
+                          className="col-span-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-100"
+                        >
+                          <Trash2 size={16} />
+                          Удалить учётную запись
+                        </button>
+                      )}
 
                       {item.accountStatus === "ACCEPTED" && (
                         <button
@@ -1051,6 +1083,89 @@ export default function UsersPage() {
               >
                 {changeRoleMutation.isPending && <LoaderCircle size={17} className="animate-spin" />}
                 Сохранить роль
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Подтверждение физического удаления учётной записи */}
+      {userToDelete && user.role === "REGION_ADMIN" && (
+        <div
+          className="fixed inset-0 z-80 flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deleteUserMutation.isPending) {
+              setUserToDelete(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-user-title"
+            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-700">
+                <Trash2 size={21} />
+              </div>
+              <button
+                type="button"
+                disabled={deleteUserMutation.isPending}
+                onClick={() => setUserToDelete(null)}
+                aria-label="Закрыть окно"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <h2 id="delete-user-title" className="mt-4 text-lg font-semibold text-red-700">
+              Удалить учётную запись?
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Будет физически удалена учётная запись:
+            </p>
+            <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="font-semibold text-slate-900">
+                {userToDelete.lastName} {userToDelete.firstName} {userToDelete.middleName ?? ""}
+              </p>
+              <p className="mt-1 break-all text-sm text-slate-600">{userToDelete.email}</p>
+            </div>
+
+            <p className="mt-3 text-sm leading-6 text-red-700">
+              Если с пользователем связаны наставнические пары, история действий,
+              уведомления или другие данные, сервер запретит удаление. Операция необратима.
+            </p>
+
+            {deleteUserMutation.isError && (
+              <p role="alert" className="mt-3 text-sm text-red-700">
+                {getErrorMessage(deleteUserMutation.error)}
+              </p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleteUserMutation.isPending}
+                onClick={() => setUserToDelete(null)}
+                className={secondaryButton}
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={deleteUserMutation.isPending}
+                onClick={() => deleteUserMutation.mutate(userToDelete.id)}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleteUserMutation.isPending ? (
+                  <LoaderCircle size={17} className="animate-spin" />
+                ) : (
+                  <Trash2 size={17} />
+                )}
+                Удалить безвозвратно
               </button>
             </div>
           </section>
