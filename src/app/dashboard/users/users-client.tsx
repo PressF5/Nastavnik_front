@@ -600,27 +600,27 @@ export default function UsersPage() {
                     key={item.id}
                     className={`relative flex min-w-0 flex-col rounded-xl border p-4 transition hover:shadow-sm ${
                       item.isBlock
-                        ? "border-[#d5d9de] bg-[#f3f5f7] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#87919c]"
+                        ? "border-[#d5d9de] bg-[#f3f5f7] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#87919c] dark:border-slate-700 dark:bg-slate-900/70 dark:before:bg-slate-500"
                         : item.hasPasswordResetRequest
-                          ? "border-[#e4d9c6] bg-[#faf8f3] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#b49a70]"
+                          ? "border-[#e4d9c6] bg-[#faf8f3] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#b49a70] dark:border-amber-800/60 dark:bg-amber-950/25 dark:before:bg-amber-500"
                           : "border-slate-200 hover:border-[#457B9D]/50"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="wrap-break-word font-semibold text-[#1D3557]">
+                        <h3 className="wrap-break-word font-semibold text-[#1D3557] dark:text-slate-100">
                           {item.lastName} {item.firstName}{" "}
                           {item.middleName ?? ""}
                         </h3>
 
                         {item.hasPasswordResetRequest && (
-                          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f1eadf] px-2.5 py-1 text-xs font-semibold text-[#765f3d] ring-1 ring-inset ring-[#dfd0b8]">
+                          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f1eadf] px-2.5 py-1 text-xs font-semibold text-[#765f3d] ring-1 ring-inset ring-[#dfd0b8] dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-700/60">
                             <KeyRound size={12} />
                             Ожидает сброса пароля
                           </span>
                         )}
 
-                        <p className="mt-1 break-all text-sm text-slate-500">
+                        <p className="mt-1 break-all text-sm text-slate-500 dark:text-slate-400">
                           {item.email}
                         </p>
                       </div>
@@ -723,8 +723,8 @@ export default function UsersPage() {
                       <span
                         className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${
                           item.isBlock
-                            ? "bg-[#e7eaee] text-[#59636e]"
-                            : "bg-emerald-50 text-emerald-700"
+                            ? "bg-[#e7eaee] text-[#59636e] dark:bg-slate-800 dark:text-slate-300"
+                            : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                         }`}
                       >
                         {item.isBlock ? "Заблокирован" : "Активен"}
