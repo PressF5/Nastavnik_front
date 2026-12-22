@@ -467,7 +467,7 @@ export default function UsersPage() {
               <h2 className="font-semibold text-[#1D3557]">
                 Реестр пользователей
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">
                 Всего найдено: {totalElements}
               </p>
             </div>
@@ -569,7 +569,7 @@ export default function UsersPage() {
             </div>
           ) : usersQuery.isError ? (
             <div className="py-12 text-center">
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-red-700 dark:text-red-200">
                 Не удалось загрузить пользователей:{" "}
                 {getErrorMessage(usersQuery.error)}
               </p>
@@ -816,7 +816,7 @@ export default function UsersPage() {
               <div>
                 <h2
                   id="user-profile-title"
-                  className="text-lg font-semibold text-[#1D3557]"
+                  className="text-lg font-semibold text-[#1D3557] dark:text-slate-100"
                 >
                   Профиль пользователя
                 </h2>
@@ -992,7 +992,7 @@ export default function UsersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="change-user-role-title"
-            className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-600 dark:bg-slate-800 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -1015,7 +1015,7 @@ export default function UsersPage() {
             </div>
 
             <div className="mt-5 space-y-4">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
                 Новая роль
                 <select
                   value={newRole}
@@ -1077,7 +1077,7 @@ export default function UsersPage() {
                 </p>
               )}
 
-              <p className="rounded-lg bg-amber-50 p-3 text-sm leading-5 text-amber-900">
+              <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-5 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-100">
                 Смена роли будет запрещена, если у пользователя есть ожидающая или действующая наставническая пара.
                 После изменения роли его текущие сессии будут завершены.
               </p>
