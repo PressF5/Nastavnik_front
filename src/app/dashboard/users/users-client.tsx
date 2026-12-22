@@ -158,6 +158,11 @@ export default function UsersPage() {
     null,
   );
 
+  const [userToChangeRole, setUserToChangeRole] = useState<AdminUserListItem | null>(null);
+  const [newRole, setNewRole] = useState<AdminUserRole>("MENTEE");
+  const [selectedMsuId, setSelectedMsuId] = useState("");
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
+
   const [userToChangeBlockStatus, setUserToChangeBlockStatus] =
     useState<AdminUserListItem | null>(null);
 
@@ -183,7 +188,7 @@ export default function UsersPage() {
 
   const availableRoles: AdminUserRole[] =
     user?.role === "REGION_ADMIN"
-      ? ["REGION_ADMIN", "MSU_ADMIN", "OO_ADMIN"]
+      ? ["REGION_ADMIN", "MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"]
       : user?.role === "MSU_ADMIN"
         ? ["OO_ADMIN", "MENTOR"]
         : ["MENTEE"];
@@ -203,6 +208,53 @@ export default function UsersPage() {
         },
       }),
     enabled: isInitialized && Boolean(user) && canAccess,
+  });
+
+  const msusQuery = useQuery({
+    queryKey: ["region-admin", "msus", "role-change-options"],
+    queryFn: () =>
+      apiFetch<{ content: { id: number; name: string; regionId: number }[] }>(
+        "/api/admin/msus",
+        { params: { page: 0, size: 100 } },
+      ),
+    enabled: user?.role === "REGION_ADMIN" && userToChangeRole !== null,
+  });
+
+  const organizationsQuery = useQuery({
+    queryKey: ["region-admin", "educational-organizations", "role-change-options"],
+    queryFn: () =>
+      apiFetch<{ content: { id: number; name: string; msuId: number; msuName: string }[] }>(
+        "/api/admin/educational-organizations",
+        { params: { page: 0, size: 100 } },
+      ),
+    enabled: user?.role === "REGION_ADMIN" && userToChangeRole !== null,
+  });
+
+  const changeRoleMutation = useMutation({
+    mutationFn: ({ userId, role, msuId, educationalOrganizationId }: {
+      userId: number;
+      role: AdminUserRole;
+      msuId?: number;
+      educationalOrganizationId?: number;
+    }) =>
+      apiFetch<AdminUserListItem>(`/api/admin/users/${userId}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role, msuId, educationalOrganizationId }),
+      }),
+    onSuccess: async (_, variables) => {
+      toast.success("Роль пользователя изменена.");
+      setUserToChangeRole(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-user-profile", variables.userId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-user-audit-history", variables.userId] }),
+      ]);
+    },
+    onError: (error) => {
+      toast.error("Не удалось изменить роль пользователя.", {
+        description: getErrorMessage(error),
+      });
+    },
   });
 
   const changeBlockStatusMutation = useMutation({
@@ -577,6 +629,22 @@ export default function UsersPage() {
                         Профиль
                       </button>
 
+                      {user.role === "REGION_ADMIN" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUserToChangeRole(item);
+                            setNewRole(item.role === "MENTEE" ? "MENTOR" : "MENTEE");
+                            setSelectedMsuId("");
+                            setSelectedOrganizationId("");
+                          }}
+                          className={`${secondaryButton} flex-1`}
+                        >
+                          <ShieldCheck size={16} />
+                          Изменить роль
+                        </button>
+                      )}
+
                       {item.accountStatus === "ACCEPTED" &&
                         ((user.role === "OO_ADMIN" &&
                           item.role === "MENTEE") ||
@@ -834,6 +902,150 @@ export default function UsersPage() {
         </div>
       )}
 
+      {/* Изменение роли пользователя региональным администратором */}
+      {userToChangeRole && user.role === "REGION_ADMIN" && (
+        <div
+          className="fixed inset-0 z-80 flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !changeRoleMutation.isPending) {
+              setUserToChangeRole(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="change-user-role-title"
+            className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="change-user-role-title" className="text-lg font-semibold text-[#1D3557]">
+                  Изменение роли пользователя
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  {userToChangeRole.lastName} {userToChangeRole.firstName} {userToChangeRole.middleName ?? ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={changeRoleMutation.isPending}
+                onClick={() => setUserToChangeRole(null)}
+                aria-label="Закрыть окно"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <label className="block text-sm font-medium text-slate-700">
+                Новая роль
+                <select
+                  value={newRole}
+                  onChange={(event) => {
+                    setNewRole(event.target.value as AdminUserRole);
+                    setSelectedMsuId("");
+                    setSelectedOrganizationId("");
+                  }}
+                  className={`${inputClass} mt-1.5`}
+                  disabled={changeRoleMutation.isPending}
+                >
+                  {(["REGION_ADMIN", "MSU_ADMIN", "OO_ADMIN", "MENTOR", "MENTEE"] as AdminUserRole[])
+                    .filter((candidate) => candidate !== userToChangeRole.role)
+                    .map((candidate) => (
+                      <option key={candidate} value={candidate}>{roleLabel(candidate)}</option>
+                    ))}
+                </select>
+              </label>
+
+              {(newRole === "MSU_ADMIN" || newRole === "MENTOR") && (
+                <label className="block text-sm font-medium text-slate-700">
+                  Муниципальное управление
+                  <select
+                    value={selectedMsuId}
+                    onChange={(event) => setSelectedMsuId(event.target.value)}
+                    className={`${inputClass} mt-1.5`}
+                    disabled={msusQuery.isPending || changeRoleMutation.isPending}
+                  >
+                    <option value="">Выберите МСУ</option>
+                    {(msusQuery.data?.content ?? []).map((msu) => (
+                      <option key={msu.id} value={msu.id}>{msu.name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {(newRole === "OO_ADMIN" || newRole === "MENTEE") && (
+                <label className="block text-sm font-medium text-slate-700">
+                  Образовательная организация
+                  <select
+                    value={selectedOrganizationId}
+                    onChange={(event) => setSelectedOrganizationId(event.target.value)}
+                    className={`${inputClass} mt-1.5`}
+                    disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
+                  >
+                    <option value="">Выберите образовательную организацию</option>
+                    {(organizationsQuery.data?.content ?? []).map((organization) => (
+                      <option key={organization.id} value={organization.id}>
+                        {organization.name} — {organization.msuName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {(msusQuery.isError || organizationsQuery.isError) && (
+                <p role="alert" className="text-sm text-red-700">
+                  Не удалось загрузить список организаций. Закройте окно и повторите попытку.
+                </p>
+              )}
+
+              <p className="rounded-lg bg-amber-50 p-3 text-sm leading-5 text-amber-900">
+                Смена роли будет запрещена, если у пользователя есть ожидающая или действующая наставническая пара.
+                После изменения роли его текущие сессии будут завершены.
+              </p>
+
+              {changeRoleMutation.isError && (
+                <p role="alert" className="text-sm text-red-700">
+                  {getErrorMessage(changeRoleMutation.error)}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={changeRoleMutation.isPending}
+                onClick={() => setUserToChangeRole(null)}
+                className={secondaryButton}
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={
+                  changeRoleMutation.isPending ||
+                  ((newRole === "MSU_ADMIN" || newRole === "MENTOR") && !selectedMsuId) ||
+                  ((newRole === "OO_ADMIN" || newRole === "MENTEE") && !selectedOrganizationId) ||
+                  msusQuery.isError || organizationsQuery.isError
+                }
+                onClick={() => changeRoleMutation.mutate({
+                  userId: userToChangeRole.id,
+                  role: newRole,
+                  msuId: newRole === "MSU_ADMIN" || newRole === "MENTOR" ? Number(selectedMsuId) : undefined,
+                  educationalOrganizationId: newRole === "OO_ADMIN" || newRole === "MENTEE" ? Number(selectedOrganizationId) : undefined,
+                })}
+                className={primaryButton}
+              >
+                {changeRoleMutation.isPending && <LoaderCircle size={17} className="animate-spin" />}
+                Сохранить роль
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* Подтверждение блокировки или разблокировки */}
       {userToChangeBlockStatus && (
         <div
@@ -1008,6 +1220,8 @@ function UserProfileContent({
         return "Аккаунт разблокирован";
       case "PASSWORD_RESET":
         return "Пароль сброшен";
+      case "ROLE_CHANGED":
+        return "Роль пользователя изменена";
       default:
         return action;
     }
@@ -1248,7 +1462,7 @@ function UserProfileContent({
           <div>
             <h3 className="font-semibold text-[#1D3557]">История действий</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Изменения статуса, блокировки и пароля учётной записи.
+              Изменения роли, статуса, блокировки и пароля учётной записи.
             </p>
           </div>
 
