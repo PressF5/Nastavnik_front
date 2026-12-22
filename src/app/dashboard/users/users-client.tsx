@@ -600,7 +600,7 @@ export default function UsersPage() {
                     key={item.id}
                     className={`relative flex min-w-0 flex-col rounded-xl border p-4 transition hover:shadow-sm ${
                       item.isBlock
-                        ? "border-[#d5d9de] bg-[#f3f5f7] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#87919c] dark:border-slate-700 dark:bg-slate-900/70 dark:before:bg-slate-500"
+                        ? "border-[#d5d9de] bg-[#f3f5f7] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#87919c] dark:border-slate-600 dark:bg-slate-800 dark:before:bg-slate-400"
                         : item.hasPasswordResetRequest
                           ? "border-[#e4d9c6] bg-[#faf8f3] shadow-sm before:absolute before:bottom-4 before:left-0 before:top-4 before:w-1 before:rounded-r-full before:bg-[#b49a70] dark:border-amber-800/60 dark:bg-amber-950/25 dark:before:bg-amber-500"
                           : "border-slate-200 hover:border-[#457B9D]/50"
@@ -901,10 +901,10 @@ export default function UsersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="reset-password-title"
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-600 dark:bg-slate-800 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-900/50 dark:text-amber-200">
                 <KeyRound size={21} />
               </div>
 
@@ -913,7 +913,7 @@ export default function UsersPage() {
                 disabled={resetPasswordMutation.isPending}
                 onClick={() => setUserToReset(null)}
                 aria-label="Закрыть окно"
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-700"
               >
                 <X size={19} />
               </button>
@@ -921,12 +921,12 @@ export default function UsersPage() {
 
             <h2
               id="reset-password-title"
-              className="mt-4 text-lg font-semibold text-[#1D3557]"
+              className="mt-4 text-lg font-semibold text-[#1D3557] dark:text-slate-100"
             >
               Сбросить пароль?
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               Для пользователя{" "}
               <strong>
                 {userToReset.lastName} {userToReset.firstName}
@@ -934,7 +934,7 @@ export default function UsersPage() {
               будет установлен временный пароль.
             </p>
 
-            <div className="mt-4 rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-900">
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-100">
               <p>
                 Временный пароль: <strong>Password123!</strong>
               </p>
@@ -945,7 +945,7 @@ export default function UsersPage() {
             </div>
 
             {resetPasswordMutation.isError && (
-              <p role="alert" className="mt-3 text-sm text-red-700">
+              <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200">
                 {getErrorMessage(resetPasswordMutation.error)}
               </p>
             )}
@@ -1136,7 +1136,7 @@ export default function UsersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-user-title"
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-600 dark:bg-slate-800 sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-700">
@@ -1157,7 +1157,7 @@ export default function UsersPage() {
               Удалить учётную запись?
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               Будет физически удалена учётная запись:
             </p>
             <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -1173,7 +1173,7 @@ export default function UsersPage() {
             </p>
 
             {deleteUserMutation.isError && (
-              <p role="alert" className="mt-3 text-sm text-red-700">
+              <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200">
                 {getErrorMessage(deleteUserMutation.error)}
               </p>
             )}
@@ -1228,8 +1228,8 @@ export default function UsersPage() {
               <div
                 className={`flex size-11 items-center justify-center rounded-xl ${
                   userToChangeBlockStatus.isBlock
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-red-50 text-red-700"
+                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-200"
+                    : "bg-red-50 text-red-700 dark:bg-red-900/50 dark:text-red-200"
                 }`}
               >
                 <Users size={21} />
@@ -1255,7 +1255,7 @@ export default function UsersPage() {
                 : "Заблокировать пользователя?"}
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               Пользователь{" "}
               <strong>
                 {userToChangeBlockStatus.lastName}{" "}
@@ -1264,14 +1264,14 @@ export default function UsersPage() {
               .
             </p>
 
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
               {userToChangeBlockStatus.isBlock
                 ? "Пользователь снова сможет пользоваться системой после разблокировки."
                 : "Пользователь потеряет возможность пользоваться системой до разблокировки аккаунта."}
             </p>
 
             {changeBlockStatusMutation.isError && (
-              <p role="alert" className="mt-3 text-sm text-red-700">
+              <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/70 dark:bg-red-950/50 dark:text-red-200">
                 {getErrorMessage(changeBlockStatusMutation.error)}
               </p>
             )}
