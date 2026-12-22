@@ -978,7 +978,7 @@ export default function UsersPage() {
                     disabled={msusQuery.isPending || changeRoleMutation.isPending}
                   >
                     <option value="">Выберите МСУ</option>
-                    {(msusQuery.data?.content ?? []).map((msu) => (
+                    {(msusQuery.data ?? []).map((msu) => (
                       <option key={msu.id} value={msu.id}>{msu.name}</option>
                     ))}
                   </select>
