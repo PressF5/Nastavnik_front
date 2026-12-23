@@ -150,6 +150,8 @@ export default function UsersPage() {
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [blocked, setBlocked] = useState("");
+  const [filterMsuId, setFilterMsuId] = useState("");
+  const [filterOrganizationId, setFilterOrganizationId] = useState("");
   const [passwordResetRequestsOnly, setPasswordResetRequestsOnly] = useState(false);
 
   const [page, setPage] = useState(0);
@@ -223,7 +225,7 @@ export default function UsersPage() {
         : ["MENTEE"];
 
   const usersQuery = useQuery({
-    queryKey: ["admin-users", user?.id, search, role, status, blocked, passwordResetRequestsOnly, page],
+    queryKey: ["admin-users", user?.id, search, role, status, blocked, filterMsuId, filterOrganizationId, passwordResetRequestsOnly, page],
     queryFn: () =>
       apiFetch<AdminUsersPage>("/api/admin/users", {
         params: {
@@ -231,6 +233,8 @@ export default function UsersPage() {
           role: role || undefined,
           status: status || undefined,
           blocked: blocked === "" ? undefined : blocked === "true",
+          msuId: filterMsuId ? Number(filterMsuId) : undefined,
+          educationalOrganizationId: filterOrganizationId ? Number(filterOrganizationId) : undefined,
           passwordResetRequestsOnly: passwordResetRequestsOnly || undefined,
           page,
           size: pageSize,
@@ -245,7 +249,7 @@ export default function UsersPage() {
       apiFetch<{ id: number; name: string; regionId: number }[]>(
         "/api/admin/msus/all",
       ),
-    enabled: user?.role === "REGION_ADMIN" && userToChangeRole !== null,
+    enabled: user?.role === "REGION_ADMIN",
   });
 
   const organizationsQuery = useQuery({
@@ -265,7 +269,7 @@ export default function UsersPage() {
       }
       return { content };
     },
-    enabled: user?.role === "REGION_ADMIN" && userToChangeRole !== null,
+    enabled: user?.role === "REGION_ADMIN",
   });
 
   const changeRoleMutation = useMutation({
@@ -427,6 +431,8 @@ export default function UsersPage() {
     setRole("");
     setStatus("");
     setBlocked("");
+    setFilterMsuId("");
+    setFilterOrganizationId("");
     setPasswordResetRequestsOnly(false);
     setPage(0);
   }
@@ -494,6 +500,48 @@ export default function UsersPage() {
                 <Search size={18} />
               </button>
             </div>
+
+            {user.role === "REGION_ADMIN" && (
+              <>
+                <select
+                  value={filterMsuId}
+                  onChange={(event) => {
+                    setFilterMsuId(event.target.value);
+                    setFilterOrganizationId("");
+                    setPage(0);
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">Все МСУ региона</option>
+                  {(msusQuery.data ?? []).map((msu) => (
+                    <option key={msu.id} value={msu.id}>
+                      {msu.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={filterOrganizationId}
+                  onChange={(event) => {
+                    setFilterOrganizationId(event.target.value);
+                    setPage(0);
+                  }}
+                  disabled={!filterMsuId || organizationsQuery.isPending}
+                  className={inputClass}
+                >
+                  <option value="">
+                    {filterMsuId ? "Все ОО выбранного МСУ" : "Сначала выберите МСУ"}
+                  </option>
+                  {(organizationsQuery.data?.content ?? [])
+                    .filter((organization) => organization.msuId === Number(filterMsuId))
+                    .map((organization) => (
+                      <option key={organization.id} value={organization.id}>
+                        {organization.name}
+                      </option>
+                    ))}
+                </select>
+              </>
+            )}
 
             <select
               value={role}
