@@ -14,6 +14,7 @@ import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { NotificationCenter } from "@/components/notifications/notification-center";
 import { useTheme } from "@/components/theme/theme-provider";
+import { PersonalDataConsentGate } from "@/components/consent/personal-data-consent-gate";
 
 function DashboardShellContent({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -180,7 +181,7 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {children}
+        <PersonalDataConsentGate>{children}</PersonalDataConsentGate>
       </div>
     </div>
   );
