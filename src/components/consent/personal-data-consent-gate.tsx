@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Dialog } from "radix-ui";
 import {
   AlertCircle,
   FileCheck2,
@@ -83,21 +84,29 @@ export function PersonalDataConsentGate({ children }: { children: ReactNode }) {
   if (!statusQuery.data.required) return <>{children}</>;
 
   return (
-    <main className="min-w-0 bg-[#F8F9FA] px-4 py-8 text-slate-900 sm:px-6">
-      <section className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+    <Dialog.Root open onOpenChange={() => {}}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[100] bg-slate-950/65 backdrop-blur-sm" />
+        <Dialog.Content
+          className="fixed left-1/2 top-1/2 z-[101] max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl outline-none"
+          onEscapeKeyDown={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => event.preventDefault()}
+          onInteractOutside={(event) => event.preventDefault()}
+        >
+          <section className="flex min-h-0 flex-col p-5 sm:p-8">
         <div className="flex items-start gap-3 border-b border-slate-100 pb-5">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D]">
             <ShieldCheck size={25} />
           </div>
           <div>
-            <h1 className="text-xl font-semibold text-[#1D3557] sm:text-2xl">
+            <Dialog.Title className="text-xl font-semibold text-[#1D3557] sm:text-2xl">
               Согласие на обработку персональных данных
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+            </Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm leading-6 text-slate-600">
               Для продолжения работы на платформе «Наставник+» ознакомьтесь с
               документом и подтвердите согласие. До подтверждения заполнение
               профиля и использование основных разделов платформы недоступны.
-            </p>
+            </Dialog.Description>
           </div>
         </div>
 
@@ -276,7 +285,9 @@ export function PersonalDataConsentGate({ children }: { children: ReactNode }) {
             Принимаю и продолжаю
           </button>
         </div>
-      </section>
-    </main>
+          </section>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
