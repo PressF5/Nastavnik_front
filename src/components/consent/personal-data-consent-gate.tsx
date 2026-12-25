@@ -115,7 +115,7 @@ export function PersonalDataConsentGate({ children }: { children: ReactNode }) {
           Документ, версия {statusQuery.data.version}
         </div>
 
-        <article className="max-h-[52vh] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:p-6">
+        <article className="max-h-[min(52vh,calc(100dvh-24rem))] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-700 sm:p-6">
           <h2 className="text-center font-semibold text-slate-900">
             СОГЛАСИЕ НА ОБРАБОТКУ ПЕРСОНАЛЬНЫХ ДАННЫХ
           </h2>
