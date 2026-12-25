@@ -86,9 +86,9 @@ export function PersonalDataConsentGate({ children }: { children: ReactNode }) {
   return (
     <Dialog.Root open onOpenChange={() => {}}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[100] bg-slate-950/65 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-100 bg-slate-950/65 backdrop-blur-sm" />
         <Dialog.Content
-          className="fixed left-1/2 top-1/2 z-[101] max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl outline-none"
+          className="fixed left-1/2 top-1/2 z-101 max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl outline-none"
           onEscapeKeyDown={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
