@@ -71,6 +71,8 @@ function DashboardShellContent({ children }: { children: ReactNode }) {
       ? "Конструктор анкет"
       : pathname === "/dashboard/events"
         ? "Мероприятия"
+        : pathname === "/dashboard/statistics"
+          ? "Статистика и выгрузки"
         : pathname === "/dashboard/users"
           ? "Пользователи"
           : pathname.includes("/profile")
