@@ -1818,7 +1818,6 @@ export function RegionAdminDashboard() {
                 onChange={(event) => {
                   setRequestMsuId(event.target.value);
                   setRequestOrganizationId("");
-                  setRequestRole("");
                 }}
                 className={inputClass}
               >
@@ -1830,7 +1829,6 @@ export function RegionAdminDashboard() {
                 value={requestOrganizationId}
                 onChange={(event) => {
                   setRequestOrganizationId(event.target.value);
-                  if (event.target.value) setRequestRole("");
                 }}
                 disabled={!requestMsuId || requestOrganizationsQuery.isPending}
                 className={inputClass}
