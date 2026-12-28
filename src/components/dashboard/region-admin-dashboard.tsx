@@ -328,17 +328,26 @@ export function RegionAdminDashboard() {
   // Фильтруемый реестр заявок всех ролей в пределах региона.
   const filteredRequestsQuery = useQuery({
     queryKey: ["region-admin", "filtered-requests", requestMsuId, requestOrganizationId, requestRole],
-    queryFn: () =>
-      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
-        params: {
-          status: "PENDING",
-          role: requestRole || undefined,
-          msuId: requestMsuId ? Number(requestMsuId) : undefined,
-          educationalOrganizationId: requestOrganizationId ? Number(requestOrganizationId) : undefined,
-          page: 0,
-          size: 100,
-        },
-      }),
+    queryFn: async () => {
+      const content: AdminUser[] = [];
+      let totalElements = 0;
+      for (let page = 0; ; page += 1) {
+        const response = await apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
+          params: {
+            status: "PENDING",
+            role: requestRole || undefined,
+            msuId: requestMsuId ? Number(requestMsuId) : undefined,
+            educationalOrganizationId: requestOrganizationId ? Number(requestOrganizationId) : undefined,
+            page,
+            size: 100,
+          },
+        });
+        content.push(...response.content);
+        totalElements = response.totalElements;
+        if (response.last || page + 1 >= response.totalPages) break;
+      }
+      return { content, totalElements };
+    },
     enabled: isInitialized && isRegionAdmin && section === "requests",
   });
 
@@ -448,6 +457,9 @@ export function RegionAdminDashboard() {
       }),
       queryClient.invalidateQueries({
         queryKey: ["region-admin", "pending-region-admins"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ["region-admin", "filtered-requests"],
       }),
       queryClient.invalidateQueries({
         queryKey: ["region-admin", "oo-admins"],
