@@ -194,6 +194,8 @@ export default function UsersPage() {
   const [newRole, setNewRole] = useState<AdminUserRole>("MENTEE");
   const [selectedMsuId, setSelectedMsuId] = useState("");
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
+  const [selectedOrganizationMsuFilter, setSelectedOrganizationMsuFilter] = useState("");
+  const [organizationSearch, setOrganizationSearch] = useState("");
 
   const [userToChangeBlockStatus, setUserToChangeBlockStatus] =
     useState<AdminUserListItem | null>(null);
@@ -489,6 +491,16 @@ export default function UsersPage() {
     setPasswordResetRequestsOnly(false);
     setPage(0);
   }
+
+  const organizationsForRoleChange = (organizationsQuery.data?.content ?? []).filter((organization) => {
+    const matchesMsu = !selectedOrganizationMsuFilter
+      || organization.msuId === Number(selectedOrganizationMsuFilter);
+    const normalizedSearch = organizationSearch.trim().toLocaleLowerCase("ru-RU");
+    const matchesSearch = !normalizedSearch
+      || organization.name.toLocaleLowerCase("ru-RU").includes(normalizedSearch)
+      || organization.msuName.toLocaleLowerCase("ru-RU").includes(normalizedSearch);
+    return matchesMsu && matchesSearch;
+  });
 
   const users = usersQuery.data?.content ?? [];
   const totalPages = usersQuery.data?.totalPages ?? 0;
@@ -1156,6 +1168,7 @@ export default function UsersPage() {
               ) : profileQuery.data ? (
                 <UserProfileContent
                   profile={profileQuery.data}
+                  showMentorParticipation={user.role === "REGION_ADMIN"}
                   mentorships={mentorshipsQuery.data ?? []}
                   mentorshipsLoading={mentorshipsQuery.isPending}
                   mentorshipsError={mentorshipsQuery.isError}
@@ -1320,6 +1333,8 @@ export default function UsersPage() {
                     setNewRole(event.target.value as AdminUserRole);
                     setSelectedMsuId("");
                     setSelectedOrganizationId("");
+                    setSelectedOrganizationMsuFilter("");
+                    setOrganizationSearch("");
                   }}
                   className={`${inputClass} mt-1.5`}
                   disabled={changeRoleMutation.isPending}
@@ -1350,22 +1365,63 @@ export default function UsersPage() {
               )}
 
               {(newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && (
-                <label className="block text-sm font-medium text-slate-700">
-                  Образовательная организация
-                  <select
-                    value={selectedOrganizationId}
-                    onChange={(event) => setSelectedOrganizationId(event.target.value)}
-                    className={`${inputClass} mt-1.5`}
-                    disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
-                  >
-                    <option value="">Выберите образовательную организацию</option>
-                    {(organizationsQuery.data?.content ?? []).map((organization) => (
-                      <option key={organization.id} value={organization.id}>
-                        {organization.name} — {organization.msuName}
+                <div className="space-y-3">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Муниципальное управление
+                    <select
+                      value={selectedOrganizationMsuFilter}
+                      onChange={(event) => {
+                        setSelectedOrganizationMsuFilter(event.target.value);
+                        setSelectedOrganizationId("");
+                      }}
+                      className={`${inputClass} mt-1.5`}
+                      disabled={msusQuery.isPending || changeRoleMutation.isPending}
+                    >
+                      <option value="">Все МСУ региона</option>
+                      {(msusQuery.data ?? []).map((msu) => (
+                        <option key={msu.id} value={msu.id}>{msu.name}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-sm font-medium text-slate-700">
+                    Поиск образовательной организации
+                    <input
+                      type="search"
+                      value={organizationSearch}
+                      onChange={(event) => setOrganizationSearch(event.target.value)}
+                      placeholder="Введите название ОО"
+                      className={`${inputClass} mt-1.5`}
+                      disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
+                    />
+                  </label>
+
+                  <label className="block text-sm font-medium text-slate-700">
+                    Образовательная организация
+                    <select
+                      value={selectedOrganizationId}
+                      onChange={(event) => setSelectedOrganizationId(event.target.value)}
+                      className={`${inputClass} mt-1.5`}
+                      disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
+                    >
+                      <option value="">
+                        {organizationsQuery.isPending
+                          ? "Загружаем список ОО..."
+                          : organizationsForRoleChange.length
+                            ? "Выберите образовательную организацию"
+                            : "По заданным условиям ОО не найдены"}
                       </option>
-                    ))}
-                  </select>
-                </label>
+                      {organizationsForRoleChange.map((organization) => (
+                        <option key={organization.id} value={organization.id}>
+                          {organization.name} — {organization.msuName}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mt-1 block text-xs font-normal text-slate-500">
+                      Найдено организаций: {organizationsForRoleChange.length}
+                    </span>
+                  </label>
+                </div>
               )}
 
               {(msusQuery.isError || organizationsQuery.isError) && (
@@ -1630,6 +1686,7 @@ export default function UsersPage() {
 
 function UserProfileContent({
   profile,
+  showMentorParticipation,
   mentorships,
   mentorshipsLoading,
   mentorshipsError,
@@ -1640,6 +1697,7 @@ function UserProfileContent({
   onRetryAuditHistory,
 }: {
   profile: AdminUserProfile;
+  showMentorParticipation: boolean;
   mentorships: AdminUserMentorship[];
   mentorshipsLoading: boolean;
   mentorshipsError: boolean;
@@ -1815,6 +1873,24 @@ function UserProfileContent({
             label="Дата регистрации"
             value={formatDate(profile.createdAt)}
           />
+
+          {isMentor && showMentorParticipation && (
+            <ProfileItem
+              icon={<ShieldCheck size={16} />}
+              label={
+                profile.currentAcademicYearName
+                  ? `Участие в учебном году ${profile.currentAcademicYearName}`
+                  : "Участие в текущем учебном году"
+              }
+              value={
+                profile.currentAcademicYearName
+                  ? profile.currentYearMentorParticipation
+                    ? "Подтверждено"
+                    : "Не подтверждено"
+                  : "Действующий учебный год не найден"
+              }
+            />
+          )}
         </div>
       </section>
 
