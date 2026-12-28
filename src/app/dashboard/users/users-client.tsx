@@ -531,7 +531,7 @@ export default function UsersPage() {
                 Реестр пользователей
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">
-                {viewMode === "duplicates" ? `Групп совпадений: ${duplicateGroups.length}` : `Всего найдено: ${totalElements}`}
+                {viewMode === "duplicates" ? `Групп совпадений: ${duplicateTotalGroups}` : `Всего найдено: ${totalElements}`}
               </p>
             </div>
             {user.role === "REGION_ADMIN" && (
