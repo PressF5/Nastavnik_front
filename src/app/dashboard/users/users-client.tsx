@@ -48,6 +48,24 @@ const primaryButton =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-[#1D3557] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#27476f] disabled:cursor-not-allowed disabled:opacity-50";
 
 const pageSize = 20;
+const duplicatePageDefaultSize = 10;
+
+type DuplicateUserGroup = {
+  name: string;
+  users: AdminUserListItem[];
+  highConfidence: boolean;
+};
+
+type DuplicateGroupsPage = {
+  content: DuplicateUserGroup[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+};
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError || error instanceof Error) {
@@ -154,7 +172,13 @@ export default function UsersPage() {
   const [filterOrganizationId, setFilterOrganizationId] = useState("");
   const [passwordResetRequestsOnly, setPasswordResetRequestsOnly] = useState(false);
   const [viewMode, setViewMode] = useState<"users" | "duplicates">("users");
-
+  const [duplicateSearchInput, setDuplicateSearchInput] = useState("");
+  const [duplicateSearch, setDuplicateSearch] = useState("");
+  const [duplicateRole, setDuplicateRole] = useState("");
+  const [duplicateMsuId, setDuplicateMsuId] = useState("");
+  const [duplicateOrganizationId, setDuplicateOrganizationId] = useState("");
+  const [duplicatePage, setDuplicatePage] = useState(0);
+  const [duplicatePageSize, setDuplicatePageSize] = useState(duplicatePageDefaultSize);
 
   const [page, setPage] = useState(0);
 
@@ -245,24 +269,30 @@ export default function UsersPage() {
     enabled: isInitialized && Boolean(user) && canAccess,
   });
 
-  const duplicateCandidatesQuery = useQuery({
-    queryKey: ["admin-user-duplicates", user?.id, filterMsuId, filterOrganizationId],
-    queryFn: async () => {
-      const all: AdminUserListItem[] = [];
-      for (let currentPage = 0; ; currentPage += 1) {
-        const result = await apiFetch<AdminUsersPage>("/api/admin/users", {
-          params: {
-            msuId: filterMsuId ? Number(filterMsuId) : undefined,
-            educationalOrganizationId: filterOrganizationId ? Number(filterOrganizationId) : undefined,
-            page: currentPage,
-            size: 100,
-          },
-        });
-        all.push(...result.content);
-        if (result.last || currentPage + 1 >= result.totalPages) break;
-      }
-      return all;
-    },
+  const duplicateGroupsQuery = useQuery({
+    queryKey: [
+      "admin-user-duplicates",
+      user?.id,
+      duplicateSearch,
+      duplicateRole,
+      duplicateMsuId,
+      duplicateOrganizationId,
+      duplicatePage,
+      duplicatePageSize,
+    ],
+    queryFn: () =>
+      apiFetch<DuplicateGroupsPage>("/api/admin/users/duplicates", {
+        params: {
+          search: duplicateSearch || undefined,
+          role: duplicateRole || undefined,
+          msuId: duplicateMsuId ? Number(duplicateMsuId) : undefined,
+          educationalOrganizationId: duplicateOrganizationId
+            ? Number(duplicateOrganizationId)
+            : undefined,
+          page: duplicatePage,
+          size: duplicatePageSize,
+        },
+      }),
     enabled: isInitialized && user?.role === "REGION_ADMIN" && viewMode === "duplicates",
   });
 
@@ -463,25 +493,9 @@ export default function UsersPage() {
   const users = usersQuery.data?.content ?? [];
   const totalPages = usersQuery.data?.totalPages ?? 0;
   const totalElements = usersQuery.data?.totalElements ?? 0;
-  const duplicateGroups = (() => {
-    const grouped = new Map<string, AdminUserListItem[]>();
-    for (const candidate of duplicateCandidatesQuery.data ?? []) {
-      const fullName = [candidate.lastName, candidate.firstName, candidate.middleName]
-        .filter(Boolean).join(" ").normalize("NFKC").replace(/ё/gi, "е").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru-RU");
-      if (!fullName) continue;
-      const group = grouped.get(fullName) ?? [];
-      group.push(candidate);
-      grouped.set(fullName, group);
-    }
-    return Array.from(grouped.entries())
-      .filter(([, group]) => group.length > 1)
-      .map(([name, group]) => ({
-        name,
-        users: group,
-        highConfidence: group.every((item) => Boolean(item.birthDate)) &&
-          new Set(group.map((item) => item.birthDate)).size === 1,
-      }));
-  })();
+  const duplicateGroups = duplicateGroupsQuery.data?.content ?? [];
+  const duplicateTotalGroups = duplicateGroupsQuery.data?.totalElements ?? 0;
+  const duplicateTotalPages = duplicateGroupsQuery.data?.totalPages ?? 0;
 
   return (
     <main className="min-w-0 bg-[#F8F9FA] p-4 text-slate-900 sm:p-8">
@@ -492,13 +506,13 @@ export default function UsersPage() {
           action={
             <button
               type="button"
-              onClick={() => void (viewMode === "duplicates" ? duplicateCandidatesQuery.refetch() : usersQuery.refetch())}
-              disabled={viewMode === "duplicates" ? duplicateCandidatesQuery.isFetching : usersQuery.isFetching}
+              onClick={() => void (viewMode === "duplicates" ? duplicateGroupsQuery.refetch() : usersQuery.refetch())}
+              disabled={viewMode === "duplicates" ? duplicateGroupsQuery.isFetching : usersQuery.isFetching}
               className={secondaryButton}
             >
               <RefreshCw
                 size={16}
-                className={(viewMode === "duplicates" ? duplicateCandidatesQuery.isFetching : usersQuery.isFetching) ? "animate-spin" : ""}
+                className={(viewMode === "duplicates" ? duplicateGroupsQuery.isFetching : usersQuery.isFetching) ? "animate-spin" : ""}
               />
               Обновить
             </button>
@@ -661,25 +675,118 @@ export default function UsersPage() {
           </form>
 
           {viewMode === "duplicates" ? (
-            duplicateCandidatesQuery.isPending ? (
-              <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
-                <LoaderCircle size={19} className="animate-spin" /> Проверяем совпадения по всем пользователям региона...
-              </div>
-            ) : duplicateCandidatesQuery.isError ? (
-              <div className="py-12 text-center">
-                <p role="alert" className="text-sm text-red-700">Не удалось выполнить поиск дубликатов: {getErrorMessage(duplicateCandidatesQuery.error)}</p>
-                <button type="button" onClick={() => void duplicateCandidatesQuery.refetch()} className={`${secondaryButton} mt-4`}>Повторить</button>
-              </div>
-            ) : duplicateGroups.length === 0 ? (
-              <div className="py-16 text-center">
-                <Users className="mx-auto size-10 text-slate-300" />
-                <p className="mt-3 font-medium text-[#1D3557]">Совпадений не найдено</p>
-                <p className="mt-1 text-sm text-slate-500">Проверены пользователи всех ролей и статусов в выбранной организационной области.</p>
-              </div>
-            ) : (
-              <div className="mt-5 space-y-4">
-                <p className="text-sm text-slate-500">Найдено групп с совпадающим ФИО: {duplicateGroups.length}. Совпадение по ФИО и дате рождения отмечено как более вероятное; совпадения только по ФИО требуют ручной проверки.</p>
-                {duplicateGroups.map((group) => (
+            <div className="space-y-5">
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setDuplicateSearch(duplicateSearchInput.trim());
+                  setDuplicatePage(0);
+                }}
+                className="grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-2 xl:grid-cols-4"
+              >
+                <div className="flex gap-2">
+                  <input
+                    type="search"
+                    value={duplicateSearchInput}
+                    onChange={(event) => setDuplicateSearchInput(event.target.value)}
+                    placeholder="ФИО или email"
+                    className={inputClass}
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Найти дубликаты"
+                    className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#1D3557] px-3 text-white hover:bg-[#27476f]"
+                  >
+                    <Search size={18} />
+                  </button>
+                </div>
+
+                <select
+                  value={duplicateMsuId}
+                  onChange={(event) => {
+                    setDuplicateMsuId(event.target.value);
+                    setDuplicateOrganizationId("");
+                    setDuplicatePage(0);
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">Все МСУ региона</option>
+                  {(msusQuery.data ?? []).map((msu) => (
+                    <option key={msu.id} value={msu.id}>{msu.name}</option>
+                  ))}
+                </select>
+
+                <select
+                  value={duplicateOrganizationId}
+                  onChange={(event) => {
+                    setDuplicateOrganizationId(event.target.value);
+                    setDuplicatePage(0);
+                  }}
+                  disabled={organizationsQuery.isPending}
+                  className={inputClass}
+                >
+                  <option value="">Все ОО региона</option>
+                  {(organizationsQuery.data?.content ?? [])
+                    .filter((organization) =>
+                      !duplicateMsuId || organization.msuId === Number(duplicateMsuId)
+                    )
+                    .map((organization) => (
+                      <option key={organization.id} value={organization.id}>{organization.name}</option>
+                    ))}
+                </select>
+
+                <select
+                  value={duplicateRole}
+                  onChange={(event) => {
+                    setDuplicateRole(event.target.value);
+                    setDuplicatePage(0);
+                  }}
+                  className={inputClass}
+                >
+                  <option value="">Все роли</option>
+                  {availableRoles.map((item) => (
+                    <option key={item} value={item}>{roleLabel(item)}</option>
+                  ))}
+                </select>
+
+                <div className="flex justify-end md:col-span-2 xl:col-span-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDuplicateSearchInput("");
+                      setDuplicateSearch("");
+                      setDuplicateRole("");
+                      setDuplicateMsuId("");
+                      setDuplicateOrganizationId("");
+                      setDuplicatePage(0);
+                    }}
+                    className="text-sm font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-slate-800"
+                  >
+                    Сбросить фильтры
+                  </button>
+                </div>
+              </form>
+
+              {duplicateGroupsQuery.isPending ? (
+                <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
+                  <LoaderCircle size={19} className="animate-spin" /> Проверяем совпадения...
+                </div>
+              ) : duplicateGroupsQuery.isError ? (
+                <div className="py-12 text-center">
+                  <p role="alert" className="text-sm text-red-700">Не удалось выполнить поиск дубликатов: {getErrorMessage(duplicateGroupsQuery.error)}</p>
+                  <button type="button" onClick={() => void duplicateGroupsQuery.refetch()} className={`${secondaryButton} mt-4`}>Повторить</button>
+                </div>
+              ) : duplicateGroups.length === 0 ? (
+                <div className="py-16 text-center">
+                  <Users className="mx-auto size-10 text-slate-300" />
+                  <p className="mt-3 font-medium text-[#1D3557]">Совпадений не найдено</p>
+                  <p className="mt-1 text-sm text-slate-500">По выбранным фильтрам группы потенциальных дубликатов не найдены.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-4">
+                    <p className="text-sm text-slate-500">Найдено групп с совпадающим ФИО: {duplicateTotalGroups}. Совпадение по ФИО и дате рождения отмечено как более вероятное; совпадения только по ФИО требуют ручной проверки.</p>
+                    {duplicateGroups.map((group) => (
                   <article key={group.name} className="rounded-xl border border-slate-200 p-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-semibold text-[#1D3557]">{group.users[0].lastName} {group.users[0].firstName} {group.users[0].middleName ?? ""}</h3>
@@ -701,9 +808,55 @@ export default function UsersPage() {
                       ))}
                     </div>
                   </article>
-                ))}
-              </div>
-            )
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col gap-4 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                      <label htmlFor="duplicate-page-size">Групп на странице:</label>
+                      <select
+                        id="duplicate-page-size"
+                        value={duplicatePageSize}
+                        onChange={(event) => {
+                          setDuplicatePageSize(Number(event.target.value));
+                          setDuplicatePage(0);
+                        }}
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-2"
+                      >
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                      </select>
+                      <span>Всего групп: {duplicateTotalGroups}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDuplicatePage((current) => Math.max(0, current - 1))}
+                        disabled={duplicatePage === 0 || duplicateGroupsQuery.isFetching}
+                        className={secondaryButton}
+                      >
+                        <ChevronLeft size={16} />
+                        Назад
+                      </button>
+                      <span className="min-w-24 text-center text-sm text-slate-600">
+                        Страница {duplicateTotalPages === 0 ? 0 : duplicatePage + 1} из {duplicateTotalPages}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDuplicatePage((current) => Math.min(duplicateTotalPages - 1, current + 1))}
+                        disabled={duplicatePage >= duplicateTotalPages - 1 || duplicateTotalPages === 0 || duplicateGroupsQuery.isFetching}
+                        className={secondaryButton}
+                      >
+                        Далее
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           ) : (
           usersQuery.isPending ? (
             <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
