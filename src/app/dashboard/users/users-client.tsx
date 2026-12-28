@@ -153,6 +153,8 @@ export default function UsersPage() {
   const [filterMsuId, setFilterMsuId] = useState("");
   const [filterOrganizationId, setFilterOrganizationId] = useState("");
   const [passwordResetRequestsOnly, setPasswordResetRequestsOnly] = useState(false);
+  const [viewMode, setViewMode] = useState<"users" | "duplicates">("users");
+
 
   const [page, setPage] = useState(0);
 
@@ -241,6 +243,27 @@ export default function UsersPage() {
         },
       }),
     enabled: isInitialized && Boolean(user) && canAccess,
+  });
+
+  const duplicateCandidatesQuery = useQuery({
+    queryKey: ["admin-user-duplicates", user?.id, filterMsuId, filterOrganizationId],
+    queryFn: async () => {
+      const all: AdminUserListItem[] = [];
+      for (let currentPage = 0; ; currentPage += 1) {
+        const result = await apiFetch<AdminUsersPage>("/api/admin/users", {
+          params: {
+            msuId: filterMsuId ? Number(filterMsuId) : undefined,
+            educationalOrganizationId: filterOrganizationId ? Number(filterOrganizationId) : undefined,
+            page: currentPage,
+            size: 100,
+          },
+        });
+        all.push(...result.content);
+        if (result.last || currentPage + 1 >= result.totalPages) break;
+      }
+      return all;
+    },
+    enabled: isInitialized && user?.role === "REGION_ADMIN" && viewMode === "duplicates",
   });
 
   const msusQuery = useQuery({
@@ -440,6 +463,25 @@ export default function UsersPage() {
   const users = usersQuery.data?.content ?? [];
   const totalPages = usersQuery.data?.totalPages ?? 0;
   const totalElements = usersQuery.data?.totalElements ?? 0;
+  const duplicateGroups = (() => {
+    const grouped = new Map<string, AdminUserListItem[]>();
+    for (const candidate of duplicateCandidatesQuery.data ?? []) {
+      const fullName = [candidate.lastName, candidate.firstName, candidate.middleName]
+        .filter(Boolean).join(" ").normalize("NFKC").replace(/ё/gi, "е").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ru-RU");
+      if (!fullName) continue;
+      const group = grouped.get(fullName) ?? [];
+      group.push(candidate);
+      grouped.set(fullName, group);
+    }
+    return Array.from(grouped.entries())
+      .filter(([, group]) => group.length > 1)
+      .map(([name, group]) => ({
+        name,
+        users: group,
+        highConfidence: group.every((item) => Boolean(item.birthDate)) &&
+          new Set(group.map((item) => item.birthDate)).size === 1,
+      }));
+  })();
 
   return (
     <main className="min-w-0 bg-[#F8F9FA] p-4 text-slate-900 sm:p-8">
@@ -464,7 +506,8 @@ export default function UsersPage() {
         />
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-          <div className="mb-5 flex items-center gap-3">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#E8F0F5] text-[#457B9D]">
               <Users size={21} />
             </div>
@@ -477,11 +520,17 @@ export default function UsersPage() {
                 Всего найдено: {totalElements}
               </p>
             </div>
+            {user.role === "REGION_ADMIN" && (
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setViewMode("users")} className={viewMode === "users" ? primaryButton : secondaryButton}>Все пользователи</button>
+                <button type="button" onClick={() => setViewMode("duplicates")} className={viewMode === "duplicates" ? primaryButton : secondaryButton}>Поиск дубликатов</button>
+              </div>
+            )}
           </div>
 
           <form
-            onSubmit={applyFilters}
-            className="grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-2 xl:grid-cols-4"
+            onSubmit={applyFilters
+            className={`grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-2 xl:grid-cols-4 ${viewMode === "duplicates" ? "hidden" : ""}`}
           >
             <div className="flex gap-2 xl:col-span-1">
               <input
@@ -610,6 +659,51 @@ export default function UsersPage() {
             </div>
           </form>
 
+          {viewMode === "duplicates" ? (
+            duplicateCandidatesQuery.isPending ? (
+              <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
+                <LoaderCircle size={19} className="animate-spin" /> Проверяем совпадения по всем пользователям региона...
+              </div>
+            ) : duplicateCandidatesQuery.isError ? (
+              <div className="py-12 text-center">
+                <p role="alert" className="text-sm text-red-700">Не удалось выполнить поиск дубликатов: {getErrorMessage(duplicateCandidatesQuery.error)}</p>
+                <button type="button" onClick={() => void duplicateCandidatesQuery.refetch()} className={`${secondaryButton} mt-4`}>Повторить</button>
+              </div>
+            ) : duplicateGroups.length === 0 ? (
+              <div className="py-16 text-center">
+                <Users className="mx-auto size-10 text-slate-300" />
+                <p className="mt-3 font-medium text-[#1D3557]">Совпадений не найдено</p>
+                <p className="mt-1 text-sm text-slate-500">Проверены пользователи всех ролей и статусов в выбранной организационной области.</p>
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                <p className="text-sm text-slate-500">Найдено групп с совпадающим ФИО: {duplicateGroups.length}. Совпадение по ФИО и дате рождения отмечено как более вероятное; совпадения только по ФИО требуют ручной проверки.</p>
+                {duplicateGroups.map((group) => (
+                  <article key={group.name} className="rounded-xl border border-slate-200 p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold text-[#1D3557]">{group.users[0].lastName} {group.users[0].firstName} {group.users[0].middleName ?? ""}</h3>
+                      <span className={group.highConfidence ? "rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800" : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"}>
+                        {group.highConfidence ? "ФИО и дата рождения совпадают" : "Совпадает только ФИО"}
+                      </span>
+                    </div>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {group.users.map((candidate) => (
+                        <div key={candidate.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-sm font-medium text-slate-900">{candidate.email}</p>
+                          <p className="mt-1 text-sm text-slate-600">Дата рождения: {candidate.birthDate ? formatDate(candidate.birthDate) : "Не указана"}</p>
+                          <p className="mt-1 text-sm text-slate-600">Роль: {roleLabel(candidate.role)}</p>
+                          <p className="mt-1 text-sm text-slate-600">МСУ: {candidate.msuName ?? "Не указано"}</p>
+                          <p className="mt-1 text-sm text-slate-600">ОО: {candidate.educationalOrganizationName ?? "Не указана"}</p>
+                          <p className="mt-1 text-sm text-slate-600">Статус: {statusLabel(candidate.accountStatus)}{candidate.isBlock ? " · Заблокирован" : ""}</p>
+                          <button type="button" onClick={() => setSelectedUser(candidate)} className="mt-3 text-sm font-semibold text-[#457B9D] hover:underline">Открыть профиль</button>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )
+          ) : (
           {usersQuery.isPending ? (
             <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
               <LoaderCircle size={19} className="animate-spin" />
@@ -840,7 +934,8 @@ export default function UsersPage() {
                 </div>
               </div>
             </>
-          )}
+          )
+          )}}
         </section>
       </div>
 
