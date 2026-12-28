@@ -459,6 +459,9 @@ export function RegionAdminDashboard() {
         queryKey: ["region-admin", "pending-msu-admins"],
       }),
       queryClient.invalidateQueries({
+        queryKey: ["region-admin", "pending-all-users"],
+      }),
+      queryClient.invalidateQueries({
         queryKey: ["region-admin", "msu-admins"],
       }),
       queryClient.invalidateQueries({
@@ -790,9 +793,6 @@ export function RegionAdminDashboard() {
   const msus = msusQuery.data?.content ?? [];
   const totalMsus = msusQuery.data?.totalElements ?? 0;
   const totalMsuPages = msusQuery.data?.totalPages ?? 0;
-  const pendingMsuAdmins = pendingQuery.data?.content ?? [];
-  const pendingOoAdmins = pendingOoAdminsQuery.data?.content ?? [];
-  const pendingRegionAdmins = pendingRegionAdminsQuery.data?.content ?? [];
 
   const pendingAdmins = pendingAllUsersQuery.data?.content ?? [];
   const totalPendingAdmins = pendingAllUsersQuery.data?.totalElements ?? 0;
