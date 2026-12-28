@@ -368,6 +368,15 @@ export function RegionAdminDashboard() {
     enabled: isInitialized && isRegionAdmin && section === "requests" && Boolean(requestMsuId),
   });
 
+  const pendingAllUsersQuery = useQuery({
+    queryKey: ["region-admin", "pending-all-users"],
+    queryFn: () =>
+      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
+        params: { status: "PENDING", page: 0, size: 100 },
+      }),
+    enabled: isInitialized && isRegionAdmin,
+  });
+
   // Заявки, ожидающие решения регионального администратора.
   const pendingQuery = useQuery({
     queryKey: ["region-admin", "pending-msu-admins"],
@@ -785,16 +794,8 @@ export function RegionAdminDashboard() {
   const pendingOoAdmins = pendingOoAdminsQuery.data?.content ?? [];
   const pendingRegionAdmins = pendingRegionAdminsQuery.data?.content ?? [];
 
-  const pendingAdmins = [
-    ...pendingRegionAdmins,
-    ...pendingMsuAdmins,
-    ...pendingOoAdmins,
-  ];
-
-  const totalPendingAdmins =
-    (pendingRegionAdminsQuery.data?.totalElements ?? 0) +
-    (pendingQuery.data?.totalElements ?? 0) +
-    (pendingOoAdminsQuery.data?.totalElements ?? 0);
+  const pendingAdmins = pendingAllUsersQuery.data?.content ?? [];
+  const totalPendingAdmins = pendingAllUsersQuery.data?.totalElements ?? 0;
 
   const allAdmins = accountsQuery.data?.content ?? [];
 
@@ -836,6 +837,7 @@ export function RegionAdminDashboard() {
 
         {(msusQuery.isError ||
           organizationsQuery.isError ||
+          pendingAllUsersQuery.isError ||
           pendingQuery.isError ||
           pendingOoAdminsQuery.isError ||
           pendingRegionAdminsQuery.isError ||
@@ -1347,7 +1349,7 @@ export function RegionAdminDashboard() {
               <StatCard
                 title="Ожидают решения"
                 value={
-                  pendingQuery.isPending || pendingOoAdminsQuery.isPending
+                  pendingAllUsersQuery.isPending
                     ? "—"
                     : totalPendingAdmins
                 }
@@ -1375,7 +1377,7 @@ export function RegionAdminDashboard() {
                 </button>
               </div>
 
-              {pendingQuery.isPending ? (
+              {pendingAllUsersQuery.isPending ? (
                 <p className="py-8 text-sm text-slate-500">
                   Загружаем заявки...
                 </p>
