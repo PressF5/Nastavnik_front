@@ -258,7 +258,8 @@ export async function apiFetch<T>(
 
   if (
     contentType.includes("application/pdf") ||
-    contentType.includes("application/octet-stream")
+    contentType.includes("application/octet-stream") ||
+    contentType.includes("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
   ) {
     return (await response.blob()) as T;
   }
