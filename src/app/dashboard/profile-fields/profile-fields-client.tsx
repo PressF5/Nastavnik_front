@@ -576,7 +576,7 @@ export default function ProfileFieldsPage() {
         </h3>
         <div className="grid gap-5 md:grid-cols-2">
           <div>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
               Название поля
             </label>
 
@@ -621,7 +621,7 @@ export default function ProfileFieldsPage() {
         </div>
 
         <div className="rounded-lg border border-slate-200 p-4">
-          <h3 className="text-sm font-semibold text-[#1D3557]">
+          <h3 className="text-sm font-semibold text-[#1D3557] dark:text-slate-100">
             Назначение поля
           </h3>
 
@@ -694,7 +694,7 @@ export default function ProfileFieldsPage() {
                   Варианты ответа
                 </h3>
 
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Значение используется системой, название отображается
                   пользователю.
                 </p>
@@ -924,7 +924,7 @@ export default function ProfileFieldsPage() {
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
                         field.active
-                          ? "bg-emerald-50 text-emerald-700"
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
                           : "bg-slate-100 text-slate-500"
                       }`}
                     >
@@ -1282,13 +1282,13 @@ function ProfileMatchingRuleEditor({
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50">
+    <div className="rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-800">
       {/* Заголовок и кнопка раскрытия */}
       <button
         type="button"
         onClick={() => setIsExpanded((previous) => !previous)}
         aria-expanded={isExpanded}
-        className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-100/70"
+        className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-100/70 dark:hover:bg-slate-700/70"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <div>
@@ -1304,10 +1304,10 @@ function ProfileMatchingRuleEditor({
             <span
               className={`rounded-full px-3 py-1 text-xs font-medium ${
                 !rule.active
-                  ? "bg-slate-200 text-slate-600"
+                  ? "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200"
                   : canUseMatching
                     ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-700"
+                    : "bg-amber-50 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300"
               }`}
             >
               {!rule.active
@@ -1330,9 +1330,9 @@ function ProfileMatchingRuleEditor({
 
       {/* Настройки правила */}
       {isExpanded && (
-        <div className="space-y-4 border-t border-slate-200 p-4">
+        <div className="space-y-4 border-t border-slate-200 p-4 dark:border-slate-600">
           {!canUseMatching && !rule && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Для настройки правила необходимо активное поле, включённое в
               подбор и назначенное обеим ролям.
             </p>
