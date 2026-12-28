@@ -704,7 +704,7 @@ export default function UsersPage() {
               </div>
             )
           ) : (
-          {usersQuery.isPending ? (
+          usersQuery.isPending ? (
             <div className="flex min-h-64 items-center justify-center gap-2 text-sm text-slate-500">
               <LoaderCircle size={19} className="animate-spin" />
               Загружаем пользователей...
@@ -935,7 +935,7 @@ export default function UsersPage() {
               </div>
             </>
           )
-          )}}
+          )}
         </section>
       </div>
 
