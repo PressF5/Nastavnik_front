@@ -216,6 +216,8 @@ export function RegionAdminDashboard() {
   const [requestMsuId, setRequestMsuId] = useState("");
   const [requestOrganizationId, setRequestOrganizationId] = useState("");
   const [requestRole, setRequestRole] = useState("");
+  const [requestSearchInput, setRequestSearchInput] = useState("");
+  const [requestSearch, setRequestSearch] = useState("");
 
 
   const [showAcademicYearForm, setShowAcademicYearForm] = useState(false);
@@ -327,7 +329,7 @@ export function RegionAdminDashboard() {
 
   // Фильтруемый реестр заявок всех ролей в пределах региона.
   const filteredRequestsQuery = useQuery({
-    queryKey: ["region-admin", "filtered-requests", requestMsuId, requestOrganizationId, requestRole],
+    queryKey: ["region-admin", "filtered-requests", requestMsuId, requestOrganizationId, requestRole, requestSearch],
     queryFn: async () => {
       const content: AdminUser[] = [];
       let totalElements = 0;
@@ -335,6 +337,7 @@ export function RegionAdminDashboard() {
         const response = await apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
           params: {
             status: "PENDING",
+            search: requestSearch || undefined,
             role: requestRole || undefined,
             msuId: requestMsuId ? Number(requestMsuId) : undefined,
             educationalOrganizationId: requestOrganizationId ? Number(requestOrganizationId) : undefined,
@@ -352,20 +355,20 @@ export function RegionAdminDashboard() {
   });
 
   const requestOrganizationsQuery = useQuery({
-    queryKey: ["region-admin", "request-organizations", requestMsuId],
+    queryKey: ["region-admin", "request-organizations"],
     queryFn: async () => {
       const result: EducationalOrganization[] = [];
       for (let page = 0; ; page += 1) {
         const response = await apiFetch<SpringPage<EducationalOrganization>>(
           "/api/admin/educational-organizations",
-          { params: { msuId: Number(requestMsuId), page, size: 100 } },
+          { params: { page, size: 100 } },
         );
         result.push(...response.content);
         if (response.last || page + 1 >= response.totalPages) break;
       }
-      return result.filter((organization) => Number(organization.msuId) === Number(requestMsuId));
+      return result;
     },
-    enabled: isInitialized && isRegionAdmin && section === "requests" && Boolean(requestMsuId),
+    enabled: isInitialized && isRegionAdmin && section === "requests",
   });
 
   const pendingAllUsersQuery = useQuery({
@@ -1812,7 +1815,30 @@ export function RegionAdminDashboard() {
               </p>
             </div>
 
-            <div className="mt-5 grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-3">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setRequestSearch(requestSearchInput.trim());
+              }}
+              className="mt-5 grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-2 xl:grid-cols-4"
+            >
+              <div className="flex gap-2">
+                <input
+                  type="search"
+                  value={requestSearchInput}
+                  onChange={(event) => setRequestSearchInput(event.target.value)}
+                  placeholder="ФИО или email"
+                  className={inputClass}
+                />
+                <button
+                  type="submit"
+                  aria-label="Найти заявку"
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#1D3557] px-3 text-white hover:bg-[#27476f]"
+                >
+                  <Search size={18} />
+                </button>
+              </div>
+
               <select
                 value={requestMsuId}
                 onChange={(event) => {
@@ -1822,28 +1848,34 @@ export function RegionAdminDashboard() {
                 className={inputClass}
               >
                 <option value="">Все МСУ региона</option>
-                {(allRequestMsusQuery.data ?? []).map((msu) => <option key={msu.id} value={msu.id}>{msu.name}</option>)}
-              </select>
-
-              <select
-                value={requestOrganizationId}
-                onChange={(event) => {
-                  setRequestOrganizationId(event.target.value);
-                }}
-                disabled={!requestMsuId || requestOrganizationsQuery.isPending}
-                className={inputClass}
-              >
-                <option value="">{requestMsuId ? "Все ОО выбранного МСУ" : "Сначала выберите МСУ"}</option>
-                {(requestOrganizationsQuery.data ?? []).map((organization) => (
-                  <option key={organization.id} value={organization.id}>{organization.name}</option>
+                {(allRequestMsusQuery.data ?? []).map((msu) => (
+                  <option key={msu.id} value={msu.id}>{msu.name}</option>
                 ))}
               </select>
 
               <select
+                value={requestOrganizationId}
+                onChange={(event) => setRequestOrganizationId(event.target.value)}
+                disabled={requestOrganizationsQuery.isPending}
+                className={inputClass}
+              >
+                <option value="">
+                  {requestMsuId ? "Все ОО выбранного МСУ" : "Все ОО региона"}
+                </option>
+                {(requestOrganizationsQuery.data ?? [])
+                  .filter((organization) =>
+                    !requestMsuId || Number(organization.msuId) === Number(requestMsuId)
+                  )
+                  .map((organization) => (
+                    <option key={organization.id} value={organization.id}>
+                      {organization.name}
+                    </option>
+                  ))}
+              </select>
+
+              <select
                 value={requestRole}
-                onChange={(event) => {
-                  setRequestRole(event.target.value);
-                }}
+                onChange={(event) => setRequestRole(event.target.value)}
                 className={inputClass}
               >
                 <option value="">Все роли</option>
@@ -1853,7 +1885,7 @@ export function RegionAdminDashboard() {
                 <option value="MENTOR">Наставник</option>
                 <option value="MENTEE">Наставляемый</option>
               </select>
-            </div>
+            </form>
 
             {filteredRequestsQuery.isPending ? (
               <p className="py-8 text-sm text-slate-500">Загружаем заявки...</p>
