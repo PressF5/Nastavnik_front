@@ -33,6 +33,8 @@ export type AdminUserProfile = {
   educationalOrganizationName: string | null;
   createdAt: string;
   updatedAt: string;
+  currentAcademicYearName: string | null;
+  currentYearMentorParticipation: boolean | null;
   profileValues: AdminUserProfileValue[];
 };
 
