@@ -363,7 +363,7 @@ export function RegionAdminDashboard() {
         result.push(...response.content);
         if (response.last || page + 1 >= response.totalPages) break;
       }
-      return result.filter((organization) => organization.msuId === Number(requestMsuId));
+      return result.filter((organization) => Number(organization.msuId) === Number(requestMsuId));
     },
     enabled: isInitialized && isRegionAdmin && section === "requests" && Boolean(requestMsuId),
   });
