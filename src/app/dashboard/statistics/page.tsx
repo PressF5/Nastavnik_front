@@ -80,7 +80,7 @@ export default function StatisticsPage() {
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      window.URL.revokeObjectURL(url);
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       toast.success("Файл сформирован и загружен.");
     } catch (error) {
       toast.error("Не удалось сформировать файл.", {
