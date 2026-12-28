@@ -377,52 +377,6 @@ export function RegionAdminDashboard() {
     enabled: isInitialized && isRegionAdmin,
   });
 
-  // Заявки, ожидающие решения регионального администратора.
-  const pendingQuery = useQuery({
-    queryKey: ["region-admin", "pending-msu-admins"],
-    queryFn: () =>
-      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
-        params: {
-          role: "MSU_ADMIN",
-          status: "PENDING",
-          page: 0,
-          size: 100,
-        },
-      }),
-    enabled: isInitialized && isRegionAdmin,
-  });
-
-  // Заявки администраторов ОО, ожидающие решения регионального администратора.
-  const pendingOoAdminsQuery = useQuery({
-    queryKey: ["region-admin", "pending-oo-admins"],
-    queryFn: () =>
-      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
-        params: {
-          role: "OO_ADMIN",
-          status: "PENDING",
-          page: 0,
-          size: 100,
-        },
-      }),
-    enabled: isInitialized && isRegionAdmin,
-  });
-
-  // Заявки дополнительных региональных администраторов.
-  // Backend возвращает их только первому администратору региона.
-  const pendingRegionAdminsQuery = useQuery({
-    queryKey: ["region-admin", "pending-region-admins"],
-    queryFn: () =>
-      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
-        params: {
-          role: "REGION_ADMIN",
-          status: "PENDING",
-          page: 0,
-          size: 100,
-        },
-      }),
-    enabled: isInitialized && isRegionAdmin,
-  });
-
   // Список администраторов МСУ текущего региона.
   const accountsQuery = useQuery({
     queryKey: ["region-admin", "msu-admins"],
@@ -456,19 +410,10 @@ export function RegionAdminDashboard() {
         queryKey: ["region-admin", "msus"],
       }),
       queryClient.invalidateQueries({
-        queryKey: ["region-admin", "pending-msu-admins"],
-      }),
-      queryClient.invalidateQueries({
         queryKey: ["region-admin", "pending-all-users"],
       }),
       queryClient.invalidateQueries({
         queryKey: ["region-admin", "msu-admins"],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["region-admin", "pending-oo-admins"],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ["region-admin", "pending-region-admins"],
       }),
       queryClient.invalidateQueries({
         queryKey: ["region-admin", "filtered-requests"],
@@ -803,9 +748,6 @@ export function RegionAdminDashboard() {
     pendingAllUsersQuery.isFetching ||
     msusQuery.isFetching ||
     organizationsQuery.isFetching ||
-    pendingQuery.isFetching ||
-    pendingOoAdminsQuery.isFetching ||
-    pendingRegionAdminsQuery.isFetching ||
     accountsQuery.isFetching ||
     academicYearsQuery.isFetching ||
     ooAccountsQuery.isFetching;
@@ -839,9 +781,6 @@ export function RegionAdminDashboard() {
         {(msusQuery.isError ||
           organizationsQuery.isError ||
           pendingAllUsersQuery.isError ||
-          pendingQuery.isError ||
-          pendingOoAdminsQuery.isError ||
-          pendingRegionAdminsQuery.isError ||
           accountsQuery.isError ||
           ooAccountsQuery.isError) && (
           <div
@@ -857,10 +796,7 @@ export function RegionAdminDashboard() {
               onClick={() => {
                 void pendingAllUsersQuery.refetch();
                 void msusQuery.refetch();
-                void pendingQuery.refetch();
                 void accountsQuery.refetch();
-                void pendingOoAdminsQuery.refetch();
-                void pendingRegionAdminsQuery.refetch();
                 void ooAccountsQuery.refetch();
                 void organizationsQuery.refetch();
               }}
