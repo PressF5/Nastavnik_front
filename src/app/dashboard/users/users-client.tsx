@@ -527,6 +527,7 @@ export default function UsersPage() {
               </div>
             )}
           </div>
+          </div>
 
           <form
             onSubmit={applyFilters
