@@ -530,7 +530,7 @@ export default function UsersPage() {
           </div>
 
           <form
-            onSubmit={applyFilters
+            onSubmit={applyFilters}
             className={`grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-2 xl:grid-cols-4 ${viewMode === "duplicates" ? "hidden" : ""}`}
           >
             <div className="flex gap-2 xl:col-span-1">
