@@ -194,8 +194,8 @@ export default function UsersPage() {
   const [newRole, setNewRole] = useState<AdminUserRole>("MENTEE");
   const [selectedMsuId, setSelectedMsuId] = useState("");
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
-  const [selectedOrganizationMsuFilter, setSelectedOrganizationMsuFilter] = useState("");
   const [organizationSearch, setOrganizationSearch] = useState("");
+  const [showOrganizationOptions, setShowOrganizationOptions] = useState(false);
 
   const [userToChangeBlockStatus, setUserToChangeBlockStatus] =
     useState<AdminUserListItem | null>(null);
@@ -493,13 +493,10 @@ export default function UsersPage() {
   }
 
   const organizationsForRoleChange = (organizationsQuery.data?.content ?? []).filter((organization) => {
-    const matchesMsu = !selectedOrganizationMsuFilter
-      || organization.msuId === Number(selectedOrganizationMsuFilter);
     const normalizedSearch = organizationSearch.trim().toLocaleLowerCase("ru-RU");
-    const matchesSearch = !normalizedSearch
+    return !normalizedSearch
       || organization.name.toLocaleLowerCase("ru-RU").includes(normalizedSearch)
       || organization.msuName.toLocaleLowerCase("ru-RU").includes(normalizedSearch);
-    return matchesMsu && matchesSearch;
   });
 
   const users = usersQuery.data?.content ?? [];
@@ -1333,8 +1330,8 @@ export default function UsersPage() {
                     setNewRole(event.target.value as AdminUserRole);
                     setSelectedMsuId("");
                     setSelectedOrganizationId("");
-                    setSelectedOrganizationMsuFilter("");
                     setOrganizationSearch("");
+                    setShowOrganizationOptions(false);
                   }}
                   className={`${inputClass} mt-1.5`}
                   disabled={changeRoleMutation.isPending}
@@ -1365,66 +1362,85 @@ export default function UsersPage() {
               )}
 
               {(newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && (
-                <div className="space-y-3">
-                  <label className="block text-sm font-medium text-slate-700">
-                    Муниципальное управление
-                    <select
-                      value={selectedOrganizationMsuFilter}
-                      onChange={(event) => {
-                        setSelectedOrganizationMsuFilter(event.target.value);
-                        setSelectedOrganizationId("");
-                      }}
-                      className={`${inputClass} mt-1.5`}
-                      disabled={msusQuery.isPending || changeRoleMutation.isPending}
-                    >
-                      <option value="">Все МСУ региона</option>
-                      {(msusQuery.data ?? []).map((msu) => (
-                        <option key={msu.id} value={msu.id}>{msu.name}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="block text-sm font-medium text-slate-700">
-                    Поиск образовательной организации
-                    <input
-                      type="search"
-                      value={organizationSearch}
-                      onChange={(event) => setOrganizationSearch(event.target.value)}
-                      placeholder="Введите название ОО"
-                      className={`${inputClass} mt-1.5`}
-                      disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
-                    />
-                  </label>
-
-                  <label className="block text-sm font-medium text-slate-700">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
                     Образовательная организация
-                    <select
-                      value={selectedOrganizationId}
-                      onChange={(event) => setSelectedOrganizationId(event.target.value)}
-                      className={`${inputClass} mt-1.5`}
-                      disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
-                    >
-                      <option value="">
-                        {organizationsQuery.isPending
-                          ? "Загружаем список ОО..."
-                          : organizationsForRoleChange.length
-                            ? "Выберите образовательную организацию"
-                            : "По заданным условиям ОО не найдены"}
-                      </option>
-                      {organizationsForRoleChange.map((organization) => (
-                        <option key={organization.id} value={organization.id}>
-                          {organization.name} — {organization.msuName}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative mt-1.5">
+                      <input
+                        type="search"
+                        role="combobox"
+                        aria-autocomplete="list"
+                        aria-expanded={showOrganizationOptions}
+                        aria-controls="role-change-organizations-list"
+                        value={organizationSearch}
+                        onFocus={() => setShowOrganizationOptions(true)}
+                        onChange={(event) => {
+                          setOrganizationSearch(event.target.value);
+                          setSelectedOrganizationId("");
+                          setShowOrganizationOptions(true);
+                        }}
+                        placeholder={
+                          organizationsQuery.isPending
+                            ? "Загружаем список ОО..."
+                            : "Начните вводить название ОО"
+                        }
+                        className={inputClass}
+                        disabled={organizationsQuery.isPending || changeRoleMutation.isPending}
+                      />
+                      {showOrganizationOptions && !organizationsQuery.isPending && (
+                        <div
+                          id="role-change-organizations-list"
+                          role="listbox"
+                          className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-600 dark:bg-slate-800"
+                        >
+                          {organizationsForRoleChange.length ? (
+                            organizationsForRoleChange.slice(0, 100).map((organization) => (
+                              <button
+                                key={organization.id}
+                                type="button"
+                                role="option"
+                                aria-selected={selectedOrganizationId === String(organization.id)}
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => {
+                                  setSelectedOrganizationId(String(organization.id));
+                                  setOrganizationSearch(organization.name);
+                                  setShowOrganizationOptions(false);
+                                }}
+                                className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-100 dark:hover:bg-slate-700 dark:focus:bg-slate-700"
+                              >
+                                <span className="block font-medium">{organization.name}</span>
+                                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                                  {organization.msuName}
+                                </span>
+                              </button>
+                            ))
+                          ) : (
+                            <p className="px-3 py-2 text-sm text-slate-500">
+                              По заданному запросу ОО не найдены.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                     <span className="mt-1 block text-xs font-normal text-slate-500">
-                      Найдено организаций: {organizationsForRoleChange.length}
+                      {organizationsQuery.isPending
+                        ? "Загружаем организации..."
+                        : `Найдено организаций: ${organizationsForRoleChange.length}`}
+                      {organizationsForRoleChange.length > 100
+                        ? " (показаны первые 100; уточните поиск)"
+                        : ""}
                     </span>
                   </label>
+                  {selectedOrganizationId && (
+                    <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                      Выбрана организация: {organizationSearch}
+                    </p>
+                  )}
                 </div>
               )}
 
-              {(msusQuery.isError || organizationsQuery.isError) && (
+              {((newRole === "MSU_ADMIN" && msusQuery.isError)
+                || ((newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && organizationsQuery.isError)) && (
                 <p role="alert" className="text-sm text-red-700">
                   Не удалось загрузить список организаций. Закройте окно и повторите попытку.
                 </p>
@@ -1457,7 +1473,8 @@ export default function UsersPage() {
                   changeRoleMutation.isPending ||
                   (newRole === "MSU_ADMIN" && !selectedMsuId) ||
                   ((newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && !selectedOrganizationId) ||
-                  msusQuery.isError || organizationsQuery.isError
+                  (newRole === "MSU_ADMIN" && msusQuery.isError) ||
+                  ((newRole === "OO_ADMIN" || newRole === "MENTOR" || newRole === "MENTEE") && organizationsQuery.isError)
                 }
                 onClick={() => changeRoleMutation.mutate({
                   userId: userToChangeRole.id,
