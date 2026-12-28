@@ -963,6 +963,8 @@ export default function UsersPage() {
                                   setNewRole(item.role === "MENTEE" ? "MENTOR" : "MENTEE");
                                   setSelectedMsuId("");
                                   setSelectedOrganizationId("");
+                                  setOrganizationSearch("");
+                                  setShowOrganizationOptions(false);
                                 }}
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                               >
@@ -1374,6 +1376,7 @@ export default function UsersPage() {
                         aria-controls="role-change-organizations-list"
                         value={organizationSearch}
                         onFocus={() => setShowOrganizationOptions(true)}
+                        onBlur={() => setShowOrganizationOptions(false)}
                         onChange={(event) => {
                           setOrganizationSearch(event.target.value);
                           setSelectedOrganizationId("");
