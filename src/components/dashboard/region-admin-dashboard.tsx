@@ -358,7 +358,7 @@ export function RegionAdminDashboard() {
       for (let page = 0; ; page += 1) {
         const response = await apiFetch<SpringPage<EducationalOrganization>>(
           "/api/admin/educational-organizations",
-          { params: { page, size: 100 } },
+          { params: { msuId: Number(requestMsuId), page, size: 100 } },
         );
         result.push(...response.content);
         if (response.last || page + 1 >= response.totalPages) break;
@@ -1845,10 +1845,6 @@ export function RegionAdminDashboard() {
                 value={requestRole}
                 onChange={(event) => {
                   setRequestRole(event.target.value);
-                  if (event.target.value) {
-                    setRequestMsuId("");
-                    setRequestOrganizationId("");
-                  }
                 }}
                 className={inputClass}
               >
