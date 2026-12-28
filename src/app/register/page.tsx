@@ -618,24 +618,27 @@ export default function RegisterPage() {
           </fieldset>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
+            <div className="flex items-start gap-3">
               <input
+                id="personal-data-consent"
                 type="checkbox"
                 checked={personalDataConsentAccepted}
                 onChange={(event) => setPersonalDataConsentAccepted(event.target.checked)}
                 className="mt-1 size-4 shrink-0 accent-[#1D3557]"
               />
-              <span>
-                Я ознакомлен(а) и согласен(на) на обработку персональных данных.{" "}
+              <div className="text-sm leading-6 text-slate-700">
+                <label htmlFor="personal-data-consent" className="cursor-pointer">
+                  Я ознакомлен(а) и согласен(на) на обработку персональных данных.
+                </label>
                 <button
                   type="button"
                   onClick={() => setIsConsentDialogOpen(true)}
-                  className="font-semibold text-[#457B9D] underline underline-offset-2 hover:text-[#1D3557]"
+                  className="ml-1 font-semibold text-[#457B9D] underline underline-offset-2 hover:text-[#1D3557]"
                 >
                   Ознакомиться с текстом согласия
                 </button>
-              </span>
-            </label>
+              </div>
+            </div>
           </div>
 
           {referenceError && (
