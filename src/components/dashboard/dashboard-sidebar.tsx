@@ -33,7 +33,7 @@ const regionNavigation: {
 }[] = [
   { id: "overview", label: "Обзор", icon: LayoutDashboard },
   { id: "msus", label: "Управление МСУ и ОО", icon: Building2 },
-  { id: "requests", label: "Заявки", icon: ClipboardCheck },
+  { id: "requests", label: "Заявки пользователей", icon: ClipboardCheck },
   { id: "academic-years", label: "Учебные годы", icon: CalendarDays },
 ];
 
