@@ -492,13 +492,13 @@ export default function UsersPage() {
           action={
             <button
               type="button"
-              onClick={() => void usersQuery.refetch()}
-              disabled={usersQuery.isFetching}
+              onClick={() => void (viewMode === "duplicates" ? duplicateCandidatesQuery.refetch() : usersQuery.refetch())}
+              disabled={viewMode === "duplicates" ? duplicateCandidatesQuery.isFetching : usersQuery.isFetching}
               className={secondaryButton}
             >
               <RefreshCw
                 size={16}
-                className={usersQuery.isFetching ? "animate-spin" : ""}
+                className={(viewMode === "duplicates" ? duplicateCandidatesQuery.isFetching : usersQuery.isFetching) ? "animate-spin" : ""}
               />
               Обновить
             </button>
@@ -517,7 +517,7 @@ export default function UsersPage() {
                 Реестр пользователей
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">
-                Всего найдено: {totalElements}
+                {viewMode === "duplicates" ? `Групп совпадений: ${duplicateGroups.length}` : `Всего найдено: ${totalElements}`}
               </p>
             </div>
             {user.role === "REGION_ADMIN" && (
