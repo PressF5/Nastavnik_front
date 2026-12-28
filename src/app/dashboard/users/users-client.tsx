@@ -467,7 +467,7 @@ export default function UsersPage() {
     const grouped = new Map<string, AdminUserListItem[]>();
     for (const candidate of duplicateCandidatesQuery.data ?? []) {
       const fullName = [candidate.lastName, candidate.firstName, candidate.middleName]
-        .filter(Boolean).join(" ").normalize("NFKC").replace(/ё/gi, "е").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ru-RU");
+        .filter(Boolean).join(" ").normalize("NFKC").replace(/ё/gi, "е").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru-RU");
       if (!fullName) continue;
       const group = grouped.get(fullName) ?? [];
       group.push(candidate);
