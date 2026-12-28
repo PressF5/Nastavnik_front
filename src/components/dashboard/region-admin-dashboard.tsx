@@ -1823,7 +1823,7 @@ export function RegionAdminDashboard() {
                 <button
                   type="submit"
                   aria-label="Найти заявку"
-                  className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#1D3557] px-3 text-white hover:bg-[#27476f]"
+                  className="mt-1.5 inline-flex h-[42px] shrink-0 items-center justify-center rounded-lg bg-[#1D3557] px-3 text-white hover:bg-[#27476f]"
                 >
                   <Search size={18} />
                 </button>
