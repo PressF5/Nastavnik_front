@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Users,
   CalendarDays,
+  FileSpreadsheet,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -335,6 +336,29 @@ export function DashboardSidebar({
               </span>
             </button>
           )}
+
+          {user?.role === "REGION_ADMIN" && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                router.push("/dashboard/statistics");
+              }}
+              aria-current={pathname === "/dashboard/statistics" ? "page" : undefined}
+              title={collapsed ? "Статистика и выгрузки" : undefined}
+              className={[
+                "flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm transition",
+                collapsed ? "lg:justify-center lg:px-2" : "",
+                pathname === "/dashboard/statistics"
+                  ? "bg-[#E8F0F5] font-semibold text-[#1D3557]"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+              ].join(" ")}
+            >
+              <FileSpreadsheet size={19} className="shrink-0" />
+              <span className={collapsed ? "lg:hidden" : ""}>Статистика и выгрузки</span>
+            </button>
+          )}
+
         </nav>
 
         <div className="border-t border-slate-200 p-3">
