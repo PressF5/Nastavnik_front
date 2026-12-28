@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 
 import { apiFetch, ApiError } from "@/lib/api-client";
+import { RegistrationConsentDialog } from "@/components/consent/registration-consent-dialog";
 
 type Role = "REGION_ADMIN" | "MSU_ADMIN" | "OO_ADMIN" | "MENTOR" | "MENTEE";
 
@@ -118,6 +119,8 @@ export default function RegisterPage() {
   const [isLoadingMsus, setIsLoadingMsus] = useState(false);
   const [isLoadingOrganizations, setIsLoadingOrganizations] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [personalDataConsentAccepted, setPersonalDataConsentAccepted] = useState(false);
+  const [isConsentDialogOpen, setIsConsentDialogOpen] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
@@ -267,6 +270,11 @@ export default function RegisterPage() {
     event.preventDefault();
     setError("");
 
+    if (!personalDataConsentAccepted) {
+      setError("Для регистрации необходимо принять согласие на обработку персональных данных.");
+      return;
+    }
+
     if (!form.role) {
       setError("Выберите роль.");
       return;
@@ -322,6 +330,7 @@ export default function RegisterPage() {
           educationalOrganizationId: requiresOrganization
             ? Number(form.educationalOrganizationId)
             : null,
+          personalDataConsentAccepted,
         }),
       });
 
@@ -608,6 +617,27 @@ export default function RegisterPage() {
             ) : null}
           </fieldset>
 
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
+              <input
+                type="checkbox"
+                checked={personalDataConsentAccepted}
+                onChange={(event) => setPersonalDataConsentAccepted(event.target.checked)}
+                className="mt-1 size-4 shrink-0 accent-[#1D3557]"
+              />
+              <span>
+                Я ознакомлен(а) и согласен(на) на обработку персональных данных.{" "}
+                <button
+                  type="button"
+                  onClick={() => setIsConsentDialogOpen(true)}
+                  className="font-semibold text-[#457B9D] underline underline-offset-2 hover:text-[#1D3557]"
+                >
+                  Ознакомиться с текстом согласия
+                </button>
+              </span>
+            </label>
+          </div>
+
           {referenceError && (
             <div
               role="alert"
@@ -642,6 +672,7 @@ export default function RegisterPage() {
             type="submit"
             disabled={
               isSubmitting ||
+              !personalDataConsentAccepted ||
               !form.role ||
               (requiresMsu && (isLoadingMsus || msus.length === 0)) ||
               (requiresOrganization &&
@@ -652,6 +683,11 @@ export default function RegisterPage() {
             {isSubmitting ? "Регистрируем..." : "Зарегистрироваться"}
           </button>
         </form>
+
+        <RegistrationConsentDialog
+          open={isConsentDialogOpen}
+          onOpenChange={setIsConsentDialogOpen}
+        />
 
         <p className="mt-6 text-center text-sm text-slate-600">
           Уже есть учётная запись?{" "}
