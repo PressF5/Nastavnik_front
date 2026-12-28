@@ -1885,6 +1885,22 @@ export function RegionAdminDashboard() {
                 <option value="MENTOR">Наставник</option>
                 <option value="MENTEE">Наставляемый</option>
               </select>
+
+              <div className="flex justify-end md:col-span-2 xl:col-span-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRequestSearchInput("");
+                    setRequestSearch("");
+                    setRequestMsuId("");
+                    setRequestOrganizationId("");
+                    setRequestRole("");
+                  }}
+                  className="text-sm font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 hover:text-slate-800"
+                >
+                  Сбросить фильтры
+                </button>
+              </div>
             </form>
 
             {filteredRequestsQuery.isPending ? (
