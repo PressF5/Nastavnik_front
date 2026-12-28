@@ -355,19 +355,9 @@ export function RegionAdminDashboard() {
   });
 
   const requestOrganizationsQuery = useQuery({
-    queryKey: ["region-admin", "request-organizations"],
-    queryFn: async () => {
-      const result: EducationalOrganization[] = [];
-      for (let page = 0; ; page += 1) {
-        const response = await apiFetch<SpringPage<EducationalOrganization>>(
-          "/api/admin/educational-organizations",
-          { params: { page, size: 50 } },
-        );
-        result.push(...response.content);
-        if (response.last || page + 1 >= response.totalPages) break;
-      }
-      return result;
-    },
+    queryKey: ["region-admin", "request-organizations-all"],
+    queryFn: () =>
+      apiFetch<EducationalOrganization[]>("/api/admin/educational-organizations/all"),
     enabled: isInitialized && isRegionAdmin && section === "requests",
   });
 
