@@ -213,6 +213,10 @@ export function RegionAdminDashboard() {
   const [organizationSearch, setOrganizationSearch] = useState("");
   const [organizationPage, setOrganizationPage] = useState(0);
   const [organizationPageSize, setOrganizationPageSize] = useState(10);
+  const [requestMsuId, setRequestMsuId] = useState("");
+  const [requestOrganizationId, setRequestOrganizationId] = useState("");
+  const [requestRole, setRequestRole] = useState("");
+
 
   const [showAcademicYearForm, setShowAcademicYearForm] = useState(false);
   const [academicYearName, setAcademicYearName] = useState("");
@@ -313,6 +317,40 @@ export function RegionAdminDashboard() {
         },
       ),
     enabled: isInitialized && isRegionAdmin,
+  });
+
+  // Фильтруемый реестр заявок всех ролей в пределах региона.
+  const filteredRequestsQuery = useQuery({
+    queryKey: ["region-admin", "filtered-requests", requestMsuId, requestOrganizationId, requestRole],
+    queryFn: () =>
+      apiFetch<SpringPage<AdminUser>>("/api/admin/users", {
+        params: {
+          status: "PENDING",
+          role: requestRole || undefined,
+          msuId: requestMsuId ? Number(requestMsuId) : undefined,
+          educationalOrganizationId: requestOrganizationId ? Number(requestOrganizationId) : undefined,
+          page: 0,
+          size: 100,
+        },
+      }),
+    enabled: isInitialized && isRegionAdmin && section === "requests",
+  });
+
+  const requestOrganizationsQuery = useQuery({
+    queryKey: ["region-admin", "request-organizations", requestMsuId],
+    queryFn: async () => {
+      const result: EducationalOrganization[] = [];
+      for (let page = 0; ; page += 1) {
+        const response = await apiFetch<SpringPage<EducationalOrganization>>(
+          "/api/admin/educational-organizations",
+          { params: { page, size: 100 } },
+        );
+        result.push(...response.content);
+        if (response.last || page + 1 >= response.totalPages) break;
+      }
+      return result.filter((organization) => organization.msuId === Number(requestMsuId));
+    },
+    enabled: isInitialized && isRegionAdmin && section === "requests" && Boolean(requestMsuId),
   });
 
   // Заявки, ожидающие решения регионального администратора.
@@ -1295,7 +1333,7 @@ export function RegionAdminDashboard() {
                     ? "—"
                     : totalPendingAdmins
                 }
-                description="Заявки администраторов региона, МСУ и ОО"
+                description="Заявки пользователей"
                 icon={<ClipboardCheck size={21} />}
               />
             </section>
@@ -1810,105 +1848,91 @@ export function RegionAdminDashboard() {
         {section === "requests" && (
           <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
             <div>
-              <h3 className="font-semibold text-[#1D3557]">
-                Заявки администраторов региона, МСУ и ОО
-              </h3>
-
+              <h3 className="font-semibold text-[#1D3557]">Заявки пользователей</h3>
               <p className="mt-1 text-sm text-slate-500">
-                Проверяй данные пользователей и подтверждай регистрации в
-                пределах своего региона.
+                Просмотр и обработка регистраций пользователей своего региона.
               </p>
             </div>
 
-            {pendingQuery.isPending ||
-            pendingOoAdminsQuery.isPending ||
-            pendingRegionAdminsQuery.isPending ? (
-              <p className="py-8 text-sm text-slate-500">Загружаем заявки...</p>
-            ) : pendingQuery.isError ||
-              pendingOoAdminsQuery.isError ||
-              pendingRegionAdminsQuery.isError ? (
-              <div className="py-8">
-                <p role="alert" className="text-sm text-red-700">
-                  Не удалось загрузить список заявок.
-                </p>
+            <div className="mt-5 grid gap-3 border-b border-slate-100 pb-5 md:grid-cols-3">
+              <select
+                value={requestMsuId}
+                onChange={(event) => {
+                  setRequestMsuId(event.target.value);
+                  setRequestOrganizationId("");
+                }}
+                className={inputClass}
+              >
+                <option value="">Все МСУ региона</option>
+                {msus.map((msu) => <option key={msu.id} value={msu.id}>{msu.name}</option>)}
+              </select>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    void pendingQuery.refetch();
-                    void pendingOoAdminsQuery.refetch();
-                    void pendingRegionAdminsQuery.refetch();
-                  }}
-                  className={`${buttonSecondary} mt-3`}
-                >
-                  Повторить
-                </button>
-              </div>
-            ) : pendingAdmins.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-500">
-                Заявок на подтверждение нет.
-              </p>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {pendingAdmins.map((admin) => (
-                  <UserRequestCard
-                    key={admin.id}
-                    user={admin}
-                    icon={<Users size={22} />}
-                    roleLabel={
-                      admin.role === "REGION_ADMIN"
-                        ? "Администратор региона"
-                        : admin.role === "MSU_ADMIN"
-                          ? "Администратор МСУ"
-                          : "Администратор образовательной организации"
-                    }
-                    details={[
-                      ...(admin.role === "MSU_ADMIN" || admin.role === "OO_ADMIN"
-                        ? [
-                            {
-                              label: "Муниципальное управление",
-                              value: admin.msuName ?? "Не указано",
-                            },
-                          ]
-                        : []),
-                      ...(admin.role === "OO_ADMIN"
-                        ? [
-                            {
-                              label: "Образовательная организация",
-                              value:
-                                admin.educationalOrganizationName ??
-                                "Не указана",
-                            },
-                          ]
-                        : []),
-                    ]}
-                    pending={approvalMutation.isPending}
-                    onApprove={() =>
-                      approvalMutation.mutate({
-                        id: admin.id,
-                        action: "approve",
-                      })
-                    }
-                    onReject={() =>
-                      approvalMutation.mutate({
-                        id: admin.id,
-                        action: "reject",
-                      })
-                    }
-                  />
+              <select
+                value={requestOrganizationId}
+                onChange={(event) => setRequestOrganizationId(event.target.value)}
+                disabled={!requestMsuId || requestOrganizationsQuery.isPending}
+                className={inputClass}
+              >
+                <option value="">{requestMsuId ? "Все ОО выбранного МСУ" : "Сначала выберите МСУ"}</option>
+                {(requestOrganizationsQuery.data ?? []).map((organization) => (
+                  <option key={organization.id} value={organization.id}>{organization.name}</option>
                 ))}
-              </div>
-            )}
+              </select>
 
-            {pendingQuery.data &&
-              pendingOoAdminsQuery.data &&
-              pendingRegionAdminsQuery.data &&
-              totalPendingAdmins > pendingAdmins.length && (
-                <p className="mt-4 text-sm text-slate-500">
-                  Показаны первые {pendingAdmins.length} заявок из{" "}
-                  {totalPendingAdmins}.
-                </p>
-              )}
+              <select
+                value={requestRole}
+                onChange={(event) => setRequestRole(event.target.value)}
+                className={inputClass}
+              >
+                <option value="">Все роли</option>
+                <option value="REGION_ADMIN">Администратор региона</option>
+                <option value="MSU_ADMIN">Администратор МСУ</option>
+                <option value="OO_ADMIN">Администратор ОО</option>
+                <option value="MENTOR">Наставник</option>
+                <option value="MENTEE">Наставляемый</option>
+              </select>
+            </div>
+
+            {filteredRequestsQuery.isPending ? (
+              <p className="py-8 text-sm text-slate-500">Загружаем заявки...</p>
+            ) : filteredRequestsQuery.isError ? (
+              <div className="py-8">
+                <p role="alert" className="text-sm text-red-700">Не удалось загрузить список заявок.</p>
+                <button type="button" onClick={() => void filteredRequestsQuery.refetch()} className={`${buttonSecondary} mt-3`}>Повторить</button>
+              </div>
+            ) : (filteredRequestsQuery.data?.content ?? []).length === 0 ? (
+              <p className="py-10 text-center text-sm text-slate-500">По выбранным фильтрам заявок нет.</p>
+            ) : (
+              <>
+                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {(filteredRequestsQuery.data?.content ?? []).map((admin) => (
+                    <UserRequestCard
+                      key={admin.id}
+                      user={admin}
+                      icon={<Users size={22} />}
+                      roleLabel={
+                        admin.role === "REGION_ADMIN" ? "Администратор региона"
+                        : admin.role === "MSU_ADMIN" ? "Администратор МСУ"
+                        : admin.role === "OO_ADMIN" ? "Администратор образовательной организации"
+                        : admin.role === "MENTOR" ? "Наставник" : "Наставляемый"
+                      }
+                      details={[
+                        ...(admin.msuName ? [{ label: "Муниципальное управление", value: admin.msuName }] : []),
+                        ...(admin.educationalOrganizationName ? [{ label: "Образовательная организация", value: admin.educationalOrganizationName }] : []),
+                      ]}
+                      pending={approvalMutation.isPending}
+                      onApprove={() => approvalMutation.mutate({ id: admin.id, action: "approve" })}
+                      onReject={() => approvalMutation.mutate({ id: admin.id, action: "reject" })}
+                    />
+                  ))}
+                </div>
+                {(filteredRequestsQuery.data?.totalElements ?? 0) > (filteredRequestsQuery.data?.content.length ?? 0) && (
+                  <p className="mt-4 text-sm text-slate-500">
+                    Показаны первые {filteredRequestsQuery.data?.content.length} заявок из {filteredRequestsQuery.data?.totalElements}.
+                  </p>
+                )}
+              </>
+            )}
           </section>
         )}
 
