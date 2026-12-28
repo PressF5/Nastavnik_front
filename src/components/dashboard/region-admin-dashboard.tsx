@@ -800,6 +800,7 @@ export function RegionAdminDashboard() {
   const allAdmins = accountsQuery.data?.content ?? [];
 
   const isRefreshing =
+    pendingAllUsersQuery.isFetching ||
     msusQuery.isFetching ||
     organizationsQuery.isFetching ||
     pendingQuery.isFetching ||
@@ -854,6 +855,7 @@ export function RegionAdminDashboard() {
             <button
               type="button"
               onClick={() => {
+                void pendingAllUsersQuery.refetch();
                 void msusQuery.refetch();
                 void pendingQuery.refetch();
                 void accountsQuery.refetch();
