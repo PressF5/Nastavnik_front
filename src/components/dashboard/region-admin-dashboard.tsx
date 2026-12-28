@@ -296,6 +296,12 @@ export function RegionAdminDashboard() {
     enabled: isInitialized && isRegionAdmin,
   });
 
+  const allRequestMsusQuery = useQuery({
+    queryKey: ["region-admin", "request-msus-all"],
+    queryFn: () => apiFetch<Msu[]>("/api/admin/msus/all"),
+    enabled: isInitialized && isRegionAdmin && section === "requests",
+  });
+
   // Все образовательные организации текущего региона.
   const organizationsQuery = useQuery({
     queryKey: [
@@ -1864,7 +1870,7 @@ export function RegionAdminDashboard() {
                 className={inputClass}
               >
                 <option value="">Все МСУ региона</option>
-                {msus.map((msu) => <option key={msu.id} value={msu.id}>{msu.name}</option>)}
+                {(allRequestMsusQuery.data ?? []).map((msu) => <option key={msu.id} value={msu.id}>{msu.name}</option>)}
               </select>
 
               <select
